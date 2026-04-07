@@ -15,6 +15,7 @@ class HeadNodDetector:
             return False, self.nod_count
 
         # suavizado para evitar ruido - el valor actual es una combinación del valor detectado y el valor anterior
+        # el 0.7 y 0.3 se eligen para dar mas peso al valor actual pero mantener algo de influencia del valor anterior
         y_smooth = 0.7 * y + 0.3 * self.prev_y
 
         delta_y = y_smooth - self.prev_y
