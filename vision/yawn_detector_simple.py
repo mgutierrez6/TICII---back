@@ -2,57 +2,40 @@ import cv2
 
 class YawnDetector:
     def __init__(self):
-        self.face_cascade = cv2.CascadeClassifier(
-            cv2.data.haarcascades + 'haarcascade_frontalface_default.xml'
-        )
-        self.eye_cascade = cv2.CascadeClassifier(
-        cv2.data.haarcascades + 'haarcascade_eye.xml'
-        )
         self.base_variance = None
+        self.frame_count = 0
 
-    def detect(self, frame):
+    def detect(self, frame, face):
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
 
-        faces = self.face_cascade.detectMultiScale(
-            gray,
-            scaleFactor=1.3,
-            minNeighbors=5
-        )
-
+        x, y, w, h = face
         yawn_detected = False
 
-        for (x, y, w, h) in faces:
-            cv2.rectangle(frame, (x, y), (x+w, y+h), (255, 0, 0), 2)
+        mouth_y = y + int(h * 0.65)
+        mouth_h = int(h * 0.25)
 
-            mouth_y = y + int(h * 0.65)
-            mouth_h = int(h * 0.25)
+        mouth_region = gray[mouth_y:mouth_y+mouth_h, x:x+w]
+        mouth_blur = cv2.GaussianBlur(mouth_region, (5, 5), 0)
 
-            mouth_region = gray[mouth_y:mouth_y+mouth_h, x:x+w]
+        variance = mouth_blur.var()
 
-            # suavizar imagen (clave)
-            mouth_blur = cv2.GaussianBlur(mouth_region, (5, 5), 0)
+        self.frame_count += 1
 
-            variance = mouth_blur.var()
-
-            print("Varianza:", variance)
-            
+        # CALIBRACIÓN (primeros frames) - establecer un baseline de varianza para la persona detectada
+        if self.frame_count < 30:
             if self.base_variance is None:
                 self.base_variance = variance
-            # else:
-                # self.base_variance = 0.9*self.base_variance + 0.1*variance
-            
-            print(variance, self.base_variance)
+            else:
+                self.base_variance = 0.9*self.base_variance + 0.1*variance
+            return frame, False
 
-            # if variance > self.base_variance * 1.25:
-                # yawn_detected = True
-                # cv2.putText(
-                    # frame,
-                    # "YAWN DETECTED",
-                    # (x, y - 10),
-                    # cv2.FONT_HERSHEY_SIMPLEX,
-                    # 0.8,
-                    # (0, 0, 255),
-                    # 2
-                # )
+        # actualización lenta del baseline - si la persona tiene la boca abierta por mucho tiempo, el baseline se ajusta para evitar falsos positivos
+        self.base_variance = 0.95*self.base_variance + 0.05*variance
+
+        print("Var:", variance, "| Base:", self.base_variance)
+
+        # detección real - si la varianza es significativamente mayor que el baseline, consideramos que es un bostezo
+        if variance > self.base_variance * 1.3:
+            yawn_detected = True
 
         return frame, yawn_detected
