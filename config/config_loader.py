@@ -3,7 +3,6 @@ from pathlib import Path
 
 CONFIG_PATH = Path("config/device.yaml")
 
-
 def load_device_config():
     with open(CONFIG_PATH, "r", encoding="utf-8") as f:
         return yaml.safe_load(f)

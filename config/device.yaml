@@ -3,3 +3,5 @@ configured: false
 vehicle_plate: null
 installed_at: null
 cloud_enabled: false
+hotspot_ssid: null
+hotspot_password: null
