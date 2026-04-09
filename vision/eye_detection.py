@@ -28,14 +28,14 @@ class EyeDetector:
         cv2.rectangle(frame, (x, y), (x + w, y + h), (255, 0, 0), 2)
 
         # usar solo la mitad superior de la cara para ojos
-        upper_face = gray[y:y + int(h * 0.5), x:x + w]
-        upper_face_color = frame[y:y + int(h * 0.5), x:x + w]
+        upper_face = gray[y:y + int(h * 0.55), x:x + w]
+        upper_face_color = frame[y:y + int(h * 0.55), x:x + w]
 
         eyes = self.eye_cascade.detectMultiScale(
             upper_face,
             scaleFactor=1.1,
             minNeighbors=6,
-            minSize=(20, 20)
+            minSize=(18, 18)
         )
 
         # dibujar ojos detectados
@@ -65,14 +65,14 @@ class EyeDetector:
         if eye_count <= 1:
             self.closed_frames += 1
         else:
-            self.closed_frames = 0
+            self.closed_frames = max(0, self.closed_frames - 1)  # Decaimiento suave
 
         cv2.putText(
             frame,
             f"Closed frames: {self.closed_frames}",
             (x, y + h + 45),
             cv2.FONT_HERSHEY_SIMPLEX,
-            0.6,
+            0.5,
             (255, 255, 255),
             2
         )
