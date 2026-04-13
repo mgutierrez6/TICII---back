@@ -14,17 +14,13 @@ def set_connected(value):
 
 def connectivity_loop():
     while True:
-        config = load_device_config()
-        if config.configured:
-            if has_internet():
-                set_connected(True)
-            else:
-                if try_to_connect():
-                    set_connected(True)
-                set_connected(False)
+        if has_internet():
+            set_connected(True)
+        else:
+            try_to_connect()
+            set_connected(False)
 
-            sleep(3)
-        sleep(5)
+        sleep(3)
 
 def has_internet():
     try:
@@ -35,11 +31,6 @@ def has_internet():
     
 def try_to_connect():
     config = load_device_config()
-
-    if not config.get("hotspot_ssid") or not config.get("hotspot_password"):
-        print("No hay configuración de WiFi disponible")
-        return False
-
     ssid = config.get("hotspot_ssid")
     password = config.get("hotspot_password")
 
@@ -49,8 +40,5 @@ def try_to_connect():
             check=True
         )
         print("Conectado a WiFi")
-        return True
-
     except subprocess.CalledProcessError:
         print("No se pudo conectar a WiFi")
-        return False
