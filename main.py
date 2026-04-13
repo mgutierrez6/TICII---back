@@ -1,4 +1,6 @@
 import cv2
+from config.config_loader import load_device_config
+from storage.db import init_db
 from vision.yawn_detector_simple import YawnDetector
 from vision.eye_detection import EyeDetector
 from vision.head_nod_detector import HeadNodDetector
@@ -17,6 +19,14 @@ def initialize_camera(index=0, width=320, height=240):
 
 
 def main():
+
+    print("Inicializando DB...")
+    init_db()
+    print("DB lista")
+
+    config = load_device_config()
+    print("Config actual:", config)
+
     cap = initialize_camera(index=0)
 
     face_cascade = cv2.CascadeClassifier(
