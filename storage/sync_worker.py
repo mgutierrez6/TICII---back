@@ -1,5 +1,5 @@
 from connectivity import is_connected
-from storage.outbox_service import list_pending, send_to_cloud
+from storage.services.outbox_service import list_pending, send_to_cloud
 from time import sleep
 
 while True:

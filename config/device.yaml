@@ -1,7 +1,6 @@
 device_id: 1
-configured: false
-vehicle_plate: null
-installed_at: null
-cloud_enabled: false
-hotspot_ssid: null
-hotspot_password: null
+configured: true
+vehicle_plate: 
+installed_at: 
+hotspot_ssid: 
+hotspot_password: 

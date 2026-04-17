@@ -1,8 +1,16 @@
 import json
+from storage.event_queue import event_queue
 from storage.db import get_connection
 
-
-def insert_event(event_type, timestamp, payload=None, severity=None, gps_lat=None, gps_lon=None):
+def insert_event(
+    event_type,
+    timestamp,
+    payload=None,
+    severity=None,
+    gps_lat=None,
+    gps_lon=None,
+    publish_to_queue=True,
+):
     conn = get_connection()
     try:
         cursor = conn.cursor()
@@ -21,9 +29,24 @@ def insert_event(event_type, timestamp, payload=None, severity=None, gps_lat=Non
             ),
         )
         conn.commit()
-        return cursor.lastrowid
+        event_id = cursor.lastrowid
     finally:
         conn.close()
+
+    if publish_to_queue:
+        event = {
+            "id": event_id,
+            "event_type": event_type,
+            "severity": severity,
+            "timestamp": timestamp,
+            "payload": payload,
+            "gps_lat": gps_lat,
+            "gps_lon": gps_lon,
+        }
+
+        event_queue.put(event)
+
+    return event_id
 
 
 def get_event_by_id(event_id):

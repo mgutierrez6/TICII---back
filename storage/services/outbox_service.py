@@ -1,8 +1,8 @@
 from datetime import datetime, timezone
 from storage.db import get_connection
 from config.config_loader import load_device_config
-from storage.event_service import insert_event
-from storage.alert_service import insert_alert, get_active_alert
+from storage.services.event_service import insert_event
+from storage.services.alert_service import insert_alert, get_active_alert
 
 def now():
     return datetime.now(timezone.utc).isoformat()
