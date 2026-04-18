@@ -22,22 +22,6 @@ class DisplayService:
 
         return self.camera_service.get_latest_frame()
 
-    def _loop(self):
-        while self.running:
-            frame = self._get_frame()
-
-            if frame is None:
-                sleep(0.03)
-                continue
-
-            cv2.imshow("Driver Monitoring", frame)
-
-            if cv2.waitKey(1) & 0xFF == ord('q'):
-                self.running = False
-                break
-
-        cv2.destroyAllWindows()
-
     def stop(self):
         self.running = False
         if self.thread is not None:

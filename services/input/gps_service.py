@@ -1,5 +1,6 @@
 import serial
 import time
+import os
 
 SERIAL_PORT = "/dev/serial0"
 BAUDRATE = 9600
@@ -32,11 +33,9 @@ def _convert_to_decimal(raw, direction):
 
     return decimal
 
-
 def get_coords(timeout=5):
-    """
-    Devuelve (lat, lon) o None si no hay fix
-    """
+    if not os.path.exists(SERIAL_PORT):
+        return None, None   # GPS no conectado, salir silenciosamente
     try:
         with serial.Serial(SERIAL_PORT, BAUDRATE, timeout=1) as ser:
             start_time = time.time()

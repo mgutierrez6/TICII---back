@@ -1,7 +1,7 @@
 import cv2
 from time import sleep
 from config.config_loader import load_device_config
-# from services.input.button_service import ButtonService
+from services.input.button_service import ButtonService
 from services.input.camera_service import CameraService
 from storage.db import init_db
 from setup.qr_scanner import run_qr_setup
@@ -16,10 +16,10 @@ def main():
 
     system_state = SystemState()
 
-    # button_service = ButtonService(
-    #     pin=17,
-    #     on_long_press=system_state.request_configuration,
-    # )
+    button_service = ButtonService(
+        pin=17,
+        on_long_press=system_state.request_configuration,
+    )
 
     config = load_device_config()
     print("Config actual:", config)
@@ -38,8 +38,16 @@ def main():
 
     try:
         while True:
-            if debug and cv2.waitKey(1) & 0xFF == ord('q'):
-                break
+            if debug:
+                frame = display_service._get_frame()
+                if frame is not None:
+                    cv2.imshow("Driver Monitoring", frame)
+                if cv2.waitKey(1) & 0xFF == ord('q'):
+                    break
+            else:
+                sleep(0.1)
+                if cv2.waitKey(1) & 0xFF == ord('q'):
+                    break
 
             if system_state.start_configuration():
                 print("Iniciando modo configuración...")
