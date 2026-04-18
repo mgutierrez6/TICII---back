@@ -7,6 +7,7 @@ from vision.yawn_detector_simple import YawnDetector
 from vision.eye_detection import EyeDetector
 from vision.head_nod_detector import HeadNodDetector
 from storage.services.event_service import insert_event
+from services.input.gps_service import get_coords
 
 
 def now():
@@ -14,9 +15,8 @@ def now():
 
 
 class VisionService:
-    def __init__(self, camera_service, gps_service=None):
+    def __init__(self, camera_service):
         self.camera_service = camera_service
-        self.gps_service = gps_service
 
         self.running = False
         self.thread = None
@@ -63,27 +63,15 @@ class VisionService:
         with self.lock:
             return dict(self.current_status)
 
-    def _get_gps(self):
-        if self.gps_service is None:
-            return None, None
-
-        try:
-            gps_data = self.gps_service.get_latest_location()
-            if gps_data is None:
-                return None, None
-            return gps_data.get("lat"), gps_data.get("lon")
-        except Exception:
-            return None, None
-
-    def _save_event(self, event_type, payload=None, severity=None):
-        lat, lon = self._get_gps()
+    def _save_event(self, event_type, payload=None, severity="L"):
+        lat, lon = get_coords()
         insert_event(
             event_type=event_type,
-            timestamp=now(),
+            created_at=now(),
             payload=payload,
             severity=severity,
             gps_lat=lat,
-            gps_lon=lon,
+            gps_lon=lon
         )
 
     def _loop(self):

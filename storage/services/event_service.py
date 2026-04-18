@@ -4,7 +4,7 @@ from storage.db import get_connection
 
 def insert_event(
     event_type,
-    timestamp,
+    created_at,
     payload=None,
     severity=None,
     gps_lat=None,
@@ -16,13 +16,13 @@ def insert_event(
         cursor = conn.cursor()
         cursor.execute(
             """
-            INSERT INTO events (event_type, severity, timestamp, payload_json, gps_lat, gps_lon)
+            INSERT INTO events (event_type, severity, created_at, payload_json, gps_lat, gps_lon)
             VALUES (?, ?, ?, ?, ?, ?)
             """,
             (
                 event_type,
                 severity,
-                timestamp,
+                created_at,
                 json.dumps(payload) if payload is not None else None,
                 gps_lat,
                 gps_lon,
@@ -38,7 +38,7 @@ def insert_event(
             "id": event_id,
             "event_type": event_type,
             "severity": severity,
-            "timestamp": timestamp,
+            "created_at": created_at,
             "payload": payload,
             "gps_lat": gps_lat,
             "gps_lon": gps_lon,
