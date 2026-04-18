@@ -9,6 +9,9 @@ from vision.vision_service import VisionService
 from services.output.display_service import DisplayService
 from system_state import SystemState
 
+import os
+os.environ["GLOG_minloglevel"] = "2" # desactiva logs de mediapipe (INFO y WARNING)
+
 def main():
     print("Inicializando DB...")
     init_db()
