@@ -36,7 +36,6 @@ def main():
     debug = True
     if debug:
         display_service = DisplayService(camera_service, vision_service)
-        display_service.start()
         print("Presioná 'q' para salir")
 
     try:
@@ -72,8 +71,6 @@ def main():
 
     finally:
         vision_service.stop()
-        if debug:
-            display_service.stop()
         camera_service.stop()
         cv2.destroyAllWindows()
 

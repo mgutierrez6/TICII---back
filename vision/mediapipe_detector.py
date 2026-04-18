@@ -23,6 +23,7 @@ class Mediapipe_Detector:
         return math.hypot(p1.x - p2.x, p1.y - p2.y)
 
     def detect(self, frame):
+        
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         results = self.face_mesh.process(rgb)
 
