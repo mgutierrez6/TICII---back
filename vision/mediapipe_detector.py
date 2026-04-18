@@ -1,17 +1,26 @@
 import cv2
 import mediapipe as mp
-import numpy as np
+import math
 
-class MediaPipeDetector:
+class Mediapipe_Detector:
     def __init__(self):
-        self.mp_face_mesh = mp.solutions.face_mesh
-        self.face_mesh = self.mp_face_mesh.FaceMesh(
+        self.mp_face = mp.solutions.face_mesh
+        self.face_mesh = self.mp_face.FaceMesh(
             max_num_faces=1,
-            refine_landmarks=False
+            refine_landmarks=True
         )
 
+        self.closed_frames = 0
+        self.nod_count = 0
+        self.prev_nose_y = None
+        self.nod_state = "UP"
+        self.mouth_open = False
+        self.yawn_active = False
+        self.yawn_frames = 0
+      
+
     def _distance(self, p1, p2):
-        return np.linalg.norm(np.array(p1) - np.array(p2))
+        return math.hypot(p1.x - p2.x, p1.y - p2.y)
 
     def detect(self, frame):
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -19,57 +28,72 @@ class MediaPipeDetector:
 
         yawn = False
         eyes_closed = False
+        nod = False
 
         if results.multi_face_landmarks:
-            face = results.multi_face_landmarks[0]
+            face = results.multi_face_landmarks[0].landmark
 
-            h, w, _ = frame.shape
+            # EAR (ojos)
+            left_eye = [33, 160, 158, 133, 153, 144]
+            right_eye = [362, 385, 387, 263, 373, 380]
 
-            # helper para convertir puntos
-            def get_point(i):
-                lm = face.landmark[i]
-                return (int(lm.x * w), int(lm.y * h))
+            def EAR(eye):
+                return (
+                    self._distance(face[eye[1]], face[eye[5]]) +
+                    self._distance(face[eye[2]], face[eye[4]])
+                ) / (2.0 * self._distance(face[eye[0]], face[eye[3]]))
 
-            # =========================
-            # MOUTH (MAR)
-            # =========================
-            top_lip = get_point(13)
-            bottom_lip = get_point(14)
-            left_mouth = get_point(78)
-            right_mouth = get_point(308)
+            ear = (EAR(left_eye) + EAR(right_eye)) / 2.0
+                
+            EAR_THRESHOLD = 0.22
+            FRAMES_THRESHOLD = 6  # más rápido
 
-            vertical = self._distance(top_lip, bottom_lip)
-            horizontal = self._distance(left_mouth, right_mouth)
+            if ear < EAR_THRESHOLD:
+                self.closed_frames += 1
+            else:
+                self.closed_frames = max(0, self.closed_frames - 2)
 
-            mar = vertical / horizontal
+            eyes_closed = self.closed_frames > FRAMES_THRESHOLD
+            if self.yawn_active:
+                eyes_closed = False
+                self.closed_frames = 0
 
-            # =========================
-            # EYES (EAR simplificado)
-            # =========================
-            left_eye_top = get_point(159)
-            left_eye_bottom = get_point(145)
-            left_eye_left = get_point(33)
-            left_eye_right = get_point(133)
+            # MAR (bostezo)
+            top_lip = face[13]
+            bottom_lip = face[14]
+            mouth_ratio = abs(top_lip.y - bottom_lip.y)
 
-            eye_v = self._distance(left_eye_top, left_eye_bottom)
-            eye_h = self._distance(left_eye_left, left_eye_right)
+            YAWN_THRESHOLD = 0.06
 
-            ear = eye_v / eye_h
+            if mouth_ratio > YAWN_THRESHOLD:
+                self.yawn_frames += 1
+                self.yawn_active = True
 
-            # =========================
-            # UMBRALES (ajustables)
-            # =========================
-            if mar > 0.6:
-                yawn = True
+                if not self.mouth_open:
+                    yawn = True  # solo una vez
+                    self.mouth_open = True
+            else:
+                self.mouth_open = False
 
-            if ear < 0.2:
-                eyes_closed = True
+                # el bostezo termina
+                if self.yawn_active:
+                    self.yawn_active = False
+                    self.yawn_frames = 0
 
-            # debug en pantalla
-            cv2.putText(frame, f"MAR: {mar:.2f}", (30, 30),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0,255,0), 2)
+            # cabeceo (nariz)
+            nose = face[1]
 
-            cv2.putText(frame, f"EAR: {ear:.2f}", (30, 60),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255,0,0), 2)
+            if self.prev_nose_y is not None:
+                delta = nose.y - self.prev_nose_y
 
-        return frame, yawn, eyes_closed
+                if delta > 0.03:
+                    self.nod_state = "DOWN"
+
+                elif delta < -0.02 and self.nod_state == "DOWN":
+                    nod = True
+                    self.nod_count += 1
+                    self.nod_state = "UP"
+
+            self.prev_nose_y = nose.y
+
+        return frame, yawn, eyes_closed, self.closed_frames, nod, self.nod_count, self.mouth_open
