@@ -5,20 +5,20 @@ from vision.fatigue_analyzer import FatigueAnalyzer
 from system_state import SystemState
 import time
 from config.config_loader import load_device_config
-<<<<<<< HEAD
-=======
-from connectivity.conectivity_checker import ConnectivityChecker
->>>>>>> 9e8c80da2a886c927e292e44c46fe6f3dc27b239
 from services.input.button_service import ButtonService
 from storage.db import init_db
 from setup.qr_scanner import run_qr_setup
 from vision.vision_service import VisionService
 from services.output.display_service import DisplayService
+from connectivity.connectivity_checker import ConnectivityChecker
 
 
 def main():
     camera = CameraService(index=0, width=640, height=480)
     camera.start()
+    
+    connectivity = ConnectivityChecker()
+    connectivity.start()
 
     detector = Mediapipe_Detector()
     

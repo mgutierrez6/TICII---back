@@ -23,7 +23,7 @@ def run_qr_setup(camera_service):
 
     return qr_interpreter(payload)
 
-def qr_scanner(camera_service, timeout=10):
+def qr_scanner(camera_service, timeout=15):
     start = time()
 
     while time() - start < timeout:
