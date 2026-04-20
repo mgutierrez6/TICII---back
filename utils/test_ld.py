@@ -4,8 +4,8 @@ import time
 GPIO.setmode(GPIO.BCM)
 
 green = 27
-yellow = 23
-red = 22
+yellow = 22
+red = 23
 
 GPIO.setup(green, GPIO.OUT)
 GPIO.setup(yellow, GPIO.OUT)

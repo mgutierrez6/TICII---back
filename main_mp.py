@@ -5,7 +5,7 @@ from vision.fatigue_analyzer import FatigueAnalyzer
 from system_state import SystemState
 import time
 from config.config_loader import load_device_config
-# from services.input.button_service import ButtonService
+from services.input.button_service import ButtonService
 from storage.db import init_db
 from setup.qr_scanner import run_qr_setup
 from vision.vision_service import VisionService
@@ -22,22 +22,16 @@ def main():
     
     system_state = SystemState()
 
-    # button_service = ButtonService(
-    #     pin=17,
-    #     on_long_press=system_state.request_configuration,
-    # )
+    button_service = ButtonService(
+        pin=17,
+        on_long_press=system_state.request_configuration,
+    )
 
     config = load_device_config()
     print("Config actual:", config)
     
 
     print("Presioná 'q' para salir")
-
-    qr_ok = run_qr_setup(camera)
-    print("Resultado QR setup:", qr_ok)
-
-    system_state.finish_configuration()
-    print("Configuración finalizada")
 
     try:
         while True:
