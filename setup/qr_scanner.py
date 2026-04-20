@@ -32,6 +32,9 @@ def qr_scanner(camera_service, timeout=10):
         if frame is None:
             sleep(0.1)
             continue
+            
+        cv2.imshow("QR Scanner", frame)
+        cv2.waitKey(1)
 
         data, bbox, _ = detector.detectAndDecode(frame)
 

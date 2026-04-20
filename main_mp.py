@@ -23,16 +23,22 @@ def main():
     
     system_state = SystemState()
 
-    button_service = ButtonService(
-        pin=17,
-        on_long_press=system_state.request_configuration,
-    )
+    # button_service = ButtonService(
+    #     pin=17,
+    #     on_long_press=system_state.request_configuration,
+    # )
 
     config = load_device_config()
     print("Config actual:", config)
     
 
     print("Presioná 'q' para salir")
+
+    qr_ok = run_qr_setup(camera)
+    print("Resultado QR setup:", qr_ok)
+
+    system_state.finish_configuration()
+    print("Configuración finalizada")
 
     try:
         while True:
@@ -42,17 +48,22 @@ def main():
                 time.sleep(0.01)
                 continue
 
-            frame, yawn, eyes_closed, closed_frames, nod, nod_count, mouth_open = detector.detect(frame)
-            
-            if system_state.start_configuration():
+            if not system_state.start_configuration():
+                frame, yawn, eyes_closed, closed_frames, nod, nod_count, mouth_open = detector.detect(frame)
+            else:
                 print("Iniciando modo configuración...")
+
+                cv2.destroyWindow("Driver Monitoring (MP)")
 
                 qr_ok = run_qr_setup(camera)
                 print("Resultado QR setup:", qr_ok)
+                
+                cv2.destroyAllWindows()
 
                 system_state.finish_configuration()
                 print("Configuración finalizada")
-
+                
+                continue
 
             # debug visual
             if yawn:
