@@ -5,6 +5,7 @@ from vision.fatigue_analyzer import FatigueAnalyzer
 from system_state import SystemState
 import time
 from config.config_loader import load_device_config
+from connectivity.conectivity_checker import ConnectivityChecker
 from services.input.button_service import ButtonService
 from storage.db import init_db
 from setup.qr_scanner import run_qr_setup
