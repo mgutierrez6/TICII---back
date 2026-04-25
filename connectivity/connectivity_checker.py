@@ -36,7 +36,8 @@ class ConnectivityChecker:
                 time.sleep(self.scan_interval)
                 continue
 
-            if self._wifi_connected():
+            # ya estoy conectado a ESA red y con internet
+            if self._connected_to_target(ssid) and self._has_internet():
                 time.sleep(self.scan_interval)
                 continue
 
@@ -44,7 +45,7 @@ class ConnectivityChecker:
                 print(f"Red {ssid} detectada. Intentando conectar...")
                 self._connect_wifi(ssid, password)
 
-                if self._wait_until_connected():
+                if self._wait_until_connected(ssid):
                     print("Conectado!!")
                 else:
                     print("Falló la conexión (contraseña o señal)")
@@ -53,49 +54,53 @@ class ConnectivityChecker:
 
             time.sleep(self.scan_interval)
 
+    # ver redes disponibles (NetworkManager)
     def _wifi_in_range(self, ssid):
         result = subprocess.run(
-            ["sudo", "iw", "dev", "wlan0", "scan"],
+            ["nmcli", "-t", "-f", "SSID", "dev", "wifi", "list"],
             capture_output=True,
             text=True
         )
-        return f"SSID: {ssid}" in result.stdout
+        return ssid in result.stdout
 
+    # check de internet real
+    def _has_internet(self):
+        result = subprocess.run(
+            ["ping", "-c", "1", "-W", "2", "8.8.8.8"],
+            capture_output=True
+        )
+        return result.returncode == 0
+
+    # conexión con NetworkManager
     def _connect_wifi(self, ssid: str, password: str):
-        config = f"""country=UY
-        ctrl_interface=DIR=/var/run/wpa_supplicant GROUP=netdev
-        update_config=1
-
-        network={{
-            ssid="{ssid}"
-            psk="{password}"
-        }}
-        """
-        with open("/tmp/qr_wifi.conf", "w") as f:
-            f.write(config)
-
+        # si ya existe la conexión guardada, la levanta
         subprocess.run(
-            ["sudo", "cp", "/tmp/qr_wifi.conf", "/etc/wpa_supplicant/wpa_supplicant.conf"],
-            check=False
+            ["nmcli", "connection", "up", ssid],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL
         )
 
+        # intento directo (crea conexión si no existe)
         subprocess.run(
-            ["sudo", "wpa_cli", "-i", "wlan0", "reconfigure"],
-            check=False
+            ["nmcli", "dev", "wifi", "connect", ssid, "password", password],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL
         )
 
-    def _wait_until_connected(self, timeout=15) -> bool:
+    # esperar conexión real a ESA red
+    def _wait_until_connected(self, ssid, timeout=15) -> bool:
         start = time.time()
         while time.time() - start < timeout:
-            if self._wifi_connected():
+            if self._connected_to_target(ssid) and self._has_internet():
                 return True
             time.sleep(1)
         return False
 
-    def _wifi_connected(self) -> bool:
+    # estoy conectado específicamente a esa red
+    def _connected_to_target(self, ssid: str) -> bool:
         result = subprocess.run(
-            ["iw", "dev", "wlan0", "link"],
+            ["nmcli", "-t", "-f", "ACTIVE,SSID", "dev", "wifi"],
             capture_output=True,
             text=True
         )
-        return "Connected to" in result.stdout
+        return f"yes:{ssid}" in result.stdout
