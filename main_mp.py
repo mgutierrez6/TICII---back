@@ -52,7 +52,7 @@ def main():
                 print("Configuración finalizada")
                 continue
 
-            frame, yawn, eyes_closed, closed_frames, nod, nod_count, mouth_open = detector.detect(frame)
+            frame, yawn, eyes_closed, closed_frames, nod, nod_count, mouth_open, phone_detected = detector.detect(frame)
 
             # --- Score y eventos ---
             events = score_engine.update(yawn, eyes_closed, closed_frames, nod)
@@ -78,6 +78,12 @@ def main():
                 cv2.putText(frame, "DORMIDO", (30, 110),
                             cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
 
+            if phone_detected:
+                cv2.putText(frame, "TELEFONO", (30, 270),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 165, 255), 2)
+                fatigue_logger.log_event("PHONE_DETECTED")
+                alarm_scheduler.check_phone()
+
             cv2.putText(frame, f"Closed frames: {closed_frames}", (30, 150),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
             cv2.putText(frame, f"Nods: {nod_count}", (30, 190),
@@ -92,6 +98,7 @@ def main():
 
     finally:
         fatigue_logger.close()
+        detector.close()
         camera.stop()
         cv2.destroyAllWindows()
 

@@ -1,6 +1,7 @@
 import time
 import subprocess
 from threading import Thread
+import unicodedata
 
 from config.config_loader import load_device_config
 
@@ -24,12 +25,15 @@ class ConnectivityChecker:
         if self.thread and self.thread.is_alive():
             self.thread.join(timeout=1)
 
+    def normalize_text(self, text):
+        return unicodedata.normalize("NFKC",str(text or "")).replace("’", "'").replace("‘", "'")
+    
     def _loop(self):
         while self.running:
             config = load_device_config()
 
-            ssid = config.get("hotspot_ssid")
-            password = config.get("hotspot_password")
+            ssid = self.normalize_text(config.get("hotspot_ssid"))
+            password = self.normalize_text(config.get("hotspot_password"))
 
             if not ssid or not password:
                 print("No hay WiFi configurado todavía")
@@ -56,12 +60,27 @@ class ConnectivityChecker:
 
     # ver redes disponibles (NetworkManager)
     def _wifi_in_range(self, ssid):
+        ssid = self.normalize_text(ssid)
         result = subprocess.run(
             ["nmcli", "-t", "-f", "SSID", "dev", "wifi", "list"],
             capture_output=True,
             text=True
         )
-        return ssid in result.stdout
+
+        networks = [self.normalize_text(line).strip('"').strip("'") for line in result.stdout.splitlines()]
+
+        print("Buscando:", repr(ssid))
+        print("Redes:", [repr(n) for n in networks])
+
+        for net in networks:
+            if ssid == net:
+                print("MATCH EXACTO")
+                return True
+            if ssid in net or net in ssid:
+                print("MATCH APROX:", net)
+                return True
+
+        return False
 
     # check de internet real
     def _has_internet(self):
@@ -98,9 +117,19 @@ class ConnectivityChecker:
 
     # estoy conectado específicamente a esa red
     def _connected_to_target(self, ssid: str) -> bool:
+        ssid = self.normalize_text(ssid)
         result = subprocess.run(
             ["nmcli", "-t", "-f", "ACTIVE,SSID", "dev", "wifi"],
             capture_output=True,
             text=True
         )
-        return f"yes:{ssid}" in result.stdout
+        for line in result.stdout.splitlines():
+            parts = line.split(":", 1)
+            if len(parts) != 2:
+                continue
+
+            active, current_ssid = parts
+            if active == "yes" and self.normalize_text(current_ssid) == ssid:
+                return True
+
+        return False
