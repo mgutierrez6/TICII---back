@@ -34,6 +34,8 @@ def main():
     config = load_device_config()
     print("Config actual:", config)
     print("Presioná 'q' para salir")
+    
+    dormido = False
 
     try:
         while True:
@@ -57,9 +59,14 @@ def main():
             # --- Score y eventos ---
             events = score_engine.update(yawn, eyes_closed, closed_frames, nod)
             asleep = "ASLEEP_START" in events
+            
+            if "ASLEEP_START" in events:
+                dormido = True
+            elif "ASLEEP_END" in events:
+                dormido = False
 
             # --- Alarmas ---
-            alarm_scheduler.check(score_engine.level, asleep)
+            alarm_scheduler.check(score_engine.level, dormido)
 
             # --- Logging ---
             for event in events:

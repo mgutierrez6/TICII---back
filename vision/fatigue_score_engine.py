@@ -2,7 +2,7 @@ import time
 
 class FatigueScoreEngine:
 
-	ASLEEP_FRAMES_THRESHOLD = 45
+	ASLEEP_FRAMES_THRESHOLD = 20
 
 	SCORE_INCREMENTS = {
 		"yawn":        5,

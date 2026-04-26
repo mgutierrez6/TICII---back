@@ -69,15 +69,15 @@ class ConnectivityChecker:
 
         networks = [self.normalize_text(line).strip('"').strip("'") for line in result.stdout.splitlines()]
 
-        print("Buscando:", repr(ssid))
-        print("Redes:", [repr(n) for n in networks])
+        # print("Buscando:", repr(ssid))
+        # print("Redes:", [repr(n) for n in networks])
 
         for net in networks:
             if ssid == net:
-                print("MATCH EXACTO")
+                # print("MATCH EXACTO")
                 return True
             if ssid in net or net in ssid:
-                print("MATCH APROX:", net)
+                # print("MATCH APROX:", net)
                 return True
 
         return False

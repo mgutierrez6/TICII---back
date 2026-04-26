@@ -16,7 +16,7 @@ ALARM_FUNCTIONS = {
 	"CRITICO":      alarm_service.alarma_fuerte,
 }
 
-PHONE_ALARM_INTERVAL = 30  # suena cada 30 seg mientras detecta teléfono
+PHONE_ALARM_INTERVAL = 10  # suena cada 30 seg mientras detecta teléfono
 
 class AlarmScheduler:
 	def __init__(self):
@@ -33,7 +33,7 @@ class AlarmScheduler:
 		now = time.time()
 
 		if asleep:
-			if now - self._last_alarm_time >= 5:
+			if now - self._last_alarm_time >= 4:
 				alarm_service.run_async(alarm_service.alarma_fuerte)
 				self._last_alarm_time = now
 			return
