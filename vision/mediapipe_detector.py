@@ -3,6 +3,7 @@ import mediapipe as mp
 import math
 import numpy as np
 import threading
+import onnxruntime as ort
 
 class Mediapipe_Detector:
 	def __init__(self):
@@ -10,13 +11,6 @@ class Mediapipe_Detector:
 		self.face_mesh = self.mp_face.FaceMesh(
 			max_num_faces=1,
 			refine_landmarks=True
-		)
-		self.mp_hands = mp.solutions.hands
-		self.hands = self.mp_hands.Hands(
-			static_image_mode=False,
-			max_num_hands=1,
-			min_detection_confidence=0.6,
-			min_tracking_confidence=0.5,
 		)
 
 		self.closed_frames = 0
@@ -27,99 +21,65 @@ class Mediapipe_Detector:
 		self.yawn_active = False
 		self.yawn_frames = 0
 
-		# --- Thread de manos ---
+		# --- Thread YOLO para teléfono ---
+		self._session = ort.InferenceSession(
+			'yolov8n.onnx',
+			providers=['CPUExecutionProvider']
+		)
+		self._input_name = self._session.get_inputs()[0].name
 		self._phone_detected_cache = False
 		self._phone_consecutive = 0
-		self.PHONE_CONFIRM_FRAMES = 8
-		self.PHONE_PROXIMITY_THRESHOLD = 0.15
+		self.PHONE_CONFIRM_FRAMES = 3
+		self.PHONE_CONF_THRESHOLD = 0.4
 
-		self._latest_frame_for_hands = None
-		self._latest_face_for_hands = None
-		self._hands_lock = threading.Lock()
+		self._latest_frame_for_yolo = None
+		self._yolo_lock = threading.Lock()
 		self._stop_event = threading.Event()
 
-		self._hands_thread = threading.Thread(
-			target=self._hands_loop,
+		self._yolo_thread = threading.Thread(
+			target=self._yolo_loop,
 			daemon=True
 		)
-		self._hands_thread.start()
+		self._yolo_thread.start()
 
 	def _distance(self, p1, p2):
 		return math.hypot(p1.x - p2.x, p1.y - p2.y)
 
-	def _check_phone(self, face, hand_landmarks) -> bool:
-		# Usamos varios landmarks de la mano para cubrir toda la palma
-		hand_indices = [0, 5, 9, 13, 17]  # muñeca + bases de los dedos
-		hand_points = np.array([
-			[hand_landmarks.landmark[i].x, hand_landmarks.landmark[i].y]
-			for i in hand_indices
-		])
-		hand_center = hand_points.mean(axis=0)
+	def _preprocess(self, frame):
+		img = cv2.resize(frame, (320, 320))
+		img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+		img = img.astype(np.float32) / 255.0
+		img = np.transpose(img, (2, 0, 1))
+		img = np.expand_dims(img, axis=0)
+		return img
 
-		# Centro de la cara: nariz (1), frente (10), mentón (152)
-		nose     = np.array([face[1].x,   face[1].y])
-		forehead = np.array([face[10].x,  face[10].y])
-		chin     = np.array([face[152].x, face[152].y])
-
-		# Ancho de la cara como referencia para normalizar
-		left_face  = np.array([face[234].x, face[234].y])
-		right_face = np.array([face[454].x, face[454].y])
-		face_width = np.linalg.norm(left_face - right_face)
-
-		# Distancia del centro de la mano a puntos clave de la cara
-		dist_nose     = np.linalg.norm(hand_center - nose)
-		dist_forehead = np.linalg.norm(hand_center - forehead)
-		dist_chin     = np.linalg.norm(hand_center - chin)
-
-		min_dist = min(dist_nose, dist_forehead, dist_chin)
-
-		# Normalizado por el ancho de la cara para que no dependa de distancia a cámara
-		normalized = min_dist / face_width if face_width > 0 else 1.0
-
-		return normalized < 0.9
-
-	def _hands_loop(self):
-		"""
-		Corre en thread separado.
-		Lee el frame más reciente y actualiza _phone_detected_cache.
-		"""
+	def _yolo_loop(self):
 		while not self._stop_event.is_set():
-			with self._hands_lock:
-				frame_rgb = self._latest_frame_for_hands
-				face = self._latest_face_for_hands
+			with self._yolo_lock:
+				frame = self._latest_frame_for_yolo
 
-			if frame_rgb is None or face is None:
-				threading.Event().wait(0.05)
+			if frame is None:
+				threading.Event().wait(0.1)
 				continue
 
-			hand_results = self.hands.process(frame_rgb)
+			inp = self._preprocess(frame)
+			outputs = self._session.run(None, {self._input_name: inp})
 
-			# # DEBUG — sacalo cuando funcione
-			# if hand_results.multi_hand_landmarks:
-				# hand_lm = hand_results.multi_hand_landmarks[0].landmark[5]
-				# hand_pos = np.array([hand_lm.x, hand_lm.y])
-				# cheek_left  = np.array([face[234].x, face[234].y])
-				# cheek_right = np.array([face[454].x, face[454].y])
-				# dist_left  = np.linalg.norm(hand_pos - cheek_left)
-				# dist_right = np.linalg.norm(hand_pos - cheek_right)
-				# print(f"dist_left: {dist_left:.3f} | dist_right: {dist_right:.3f} | consec: {self._phone_consecutive}")
-			# else:
-				# print("no hands")
-			# # FIN DEBUG
+			preds = outputs[0][0]
+			scores = preds[4:, :]
+			phone_scores = scores[67, :]
+			phone_in_frame = bool(np.any(phone_scores > self.PHONE_CONF_THRESHOLD))
 
-			if hand_results.multi_hand_landmarks:
-				hand_near = self._check_phone(face, hand_results.multi_hand_landmarks[0])
-				if hand_near:
-					self._phone_consecutive = min(self._phone_consecutive + 1, self.PHONE_CONFIRM_FRAMES + 5)
-				else:
-					self._phone_consecutive = max(0, self._phone_consecutive - 1)
+			if phone_in_frame:
+				self._phone_consecutive = min(self._phone_consecutive + 1, self.PHONE_CONFIRM_FRAMES + 3)
+				print(f"teléfono | consec: {self._phone_consecutive} | max_score: {phone_scores.max():.2f}")
 			else:
 				self._phone_consecutive = max(0, self._phone_consecutive - 1)
 
-			with self._hands_lock:
+			with self._yolo_lock:
 				self._phone_detected_cache = self._phone_consecutive >= self.PHONE_CONFIRM_FRAMES
 
-			threading.Event().wait(0.2)
+			threading.Event().wait(0.3)
 
 	def detect(self, frame):
 		rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -133,12 +93,11 @@ class Mediapipe_Detector:
 		if results.multi_face_landmarks:
 			face = results.multi_face_landmarks[0].landmark
 
-			# Actualiza frame y face para el thread de manos
-			with self._hands_lock:
-				self._latest_frame_for_hands = rgb.copy()
-				self._latest_face_for_hands = face
+			# Actualiza frame para el thread de YOLO
+			with self._yolo_lock:
+				self._latest_frame_for_yolo = frame.copy()
 
-			left_eye  = [33, 160, 158, 133, 153, 144]
+			left_eye = [33, 160, 158, 133, 153, 144]
 			right_eye = [362, 385, 387, 263, 373, 380]
 
 			def EAR(eye):
@@ -148,7 +107,7 @@ class Mediapipe_Detector:
 				) / (2.0 * self._distance(face[eye[0]], face[eye[3]]))
 
 			ear = (EAR(left_eye) + EAR(right_eye)) / 2.0
-			EAR_THRESHOLD    = 0.22
+			EAR_THRESHOLD = 0.22
 			FRAMES_THRESHOLD = 6
 
 			if ear < EAR_THRESHOLD:
@@ -162,8 +121,8 @@ class Mediapipe_Detector:
 				eyes_closed = False
 				self.closed_frames = 0
 
-			top_lip     = face[13]
-			bottom_lip  = face[14]
+			top_lip = face[13]
+			bottom_lip = face[14]
 			mouth_ratio = abs(top_lip.y - bottom_lip.y)
 			YAWN_THRESHOLD = 0.06
 
@@ -190,14 +149,13 @@ class Mediapipe_Detector:
 					self.nod_state = "UP"
 			self.prev_nose_y = nose.y
 
-			# Lee el cache del thread de manos (no bloquea)
-			with self._hands_lock:
+			# Lee cache YOLO
+			with self._yolo_lock:
 				phone_detected = self._phone_detected_cache
 
 		return frame, yawn, eyes_closed, self.closed_frames, nod, self.nod_count, self.mouth_open, phone_detected
 
 	def close(self):
 		self._stop_event.set()
-		self._hands_thread.join(timeout=2)
-		self.hands.close()
+		self._yolo_thread.join(timeout=2)
 		self.face_mesh.close()

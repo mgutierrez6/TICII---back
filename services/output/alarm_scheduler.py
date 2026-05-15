@@ -3,9 +3,9 @@ from services.output import alarm_service
 
 ALARM_INTERVALS = {
 	"NORMAL":       None,
-	"ATENCION":     240,
-	"FATIGADO":     120,
-	"MUY_FATIGADO": 60,
+	"ATENCION":     240, # 4 mins
+	"FATIGADO":     120, # 2 mins
+	"MUY_FATIGADO": 60, # 1 min
 	"CRITICO":      10,
 }
 

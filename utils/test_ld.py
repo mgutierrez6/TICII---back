@@ -34,3 +34,10 @@ while True:
     GPIO.output(red, 1)
     print("ROJO")
     time.sleep(2)
+    
+    # Parar
+    GPIO.output(green, 0)
+    GPIO.output(yellow, 0)
+    GPIO.output(red, 0)
+    print("NADA")
+    time.sleep(2)

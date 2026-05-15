@@ -1,38 +1,40 @@
-import RPi.GPIO as GPIO
+import lgpio
 import time
 from threading import Thread
 
 class LightService:
 	def __init__(self, green=27, yellow=22, red=23):
 		try:
-			GPIO.cleanup()
+			lgpio.cleanup()
 		except Exception:
 			pass
-		GPIO.setmode(GPIO.BCM)
-
-		self.pins = {
+			
+			self.chip = lgpio.gpiochip_open(0)
+			
+			self.pins = {
 			"green": green,
 			"yellow": yellow,
 			"red": red
-		}
+			}
 
-		for pin in self.pins.values():
-			GPIO.setup(pin, GPIO.OUT)
-			GPIO.output(pin, 0)
+			for pin in self.pins.values():
+				lgpio.gpio_claim_output(self.chip, pin)
+				lgpio.gpio_write(self.chip, pin, 0)
 
-		self._strobe_flags = {
-			"green": False,
-			"yellow": False,
-			"red": False
-		}
+			self._strobe_flags = {
+				"green": False,
+				"yellow": False,
+				"red": False
+			}
 
-		self._strobe_threads = {}
+			self._strobe_threads = {}
+			
 
 	# ------------------------
 	# Métodos internos
 	# ------------------------
 	def _set(self, color, value):
-		GPIO.output(self.pins[color], value)
+		lgpio.gpio_write(self.chip, self.pins[color], value)
 
 	def _stop_strobe(self, color):
 		self._strobe_flags[color] = False
@@ -123,4 +125,4 @@ class LightService:
 		for color in ["green", "yellow", "red"]:
 			self._stop_strobe(color)
 			self._set(color, 0)
-		GPIO.cleanup()
+		lgpio.cleanup()

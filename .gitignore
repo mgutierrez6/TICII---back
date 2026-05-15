@@ -1,1 +1,6 @@
+__pycache__/
+*.pyc
 venv/
+config/device.yaml
+yolov8n.onnx
+yolov8n.pt
