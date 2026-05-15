@@ -1,6 +1,23 @@
 __pycache__/
 *.pyc
 venv/
+
+# configs locales
 config/device.yaml
+
+# modelos IA
 yolov8n.onnx
 yolov8n.pt
+
+# runtime
+runtime/
+*.db
+*.sqlite3
+
+# logs
+*.log
+fatigue_log.txt
+
+# sistema
+.DS_Store
+Thumbs.db
