@@ -30,7 +30,7 @@ class Mediapipe_Detector:
 		self._phone_detected_cache = False
 		self._phone_consecutive = 0
 		self.PHONE_CONFIRM_FRAMES = 3
-		self.PHONE_CONF_THRESHOLD = 0.4
+		self.PHONE_CONF_THRESHOLD = 0.28 
 
 		self._latest_frame_for_yolo = None
 		self._yolo_lock = threading.Lock()
@@ -71,15 +71,16 @@ class Mediapipe_Detector:
 			phone_in_frame = bool(np.any(phone_scores > self.PHONE_CONF_THRESHOLD))
 
 			if phone_in_frame:
-				self._phone_consecutive = min(self._phone_consecutive + 1, self.PHONE_CONFIRM_FRAMES + 3)
-				print(f"teléfono | consec: {self._phone_consecutive} | max_score: {phone_scores.max():.2f}")
+				self._phone_consecutive += 2   # sube más rápido que baja
 			else:
 				self._phone_consecutive = max(0, self._phone_consecutive - 1)
 
+			self._phone_consecutive = min(self._phone_consecutive, self.PHONE_CONFIRM_FRAMES + 4)
+
 			with self._yolo_lock:
 				self._phone_detected_cache = self._phone_consecutive >= self.PHONE_CONFIRM_FRAMES
-
-			threading.Event().wait(0.3)
+				
+			self._stop_event.wait(0.3)
 
 	def detect(self, frame):
 		rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
