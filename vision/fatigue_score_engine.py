@@ -28,7 +28,7 @@ class FatigueScoreEngine:
 			"eyes_closed": False,
 		}
 
-	def update(self, yawn: bool, eyes_closed: bool, closed_frames: int, nod: bool) -> list[str]:
+	def update(self, yawn: bool, eyes_closed: bool, closed_frames: int, nod: bool,  co2_level="NORMAL") -> list[str]:
 		events = []
 		any_signal = False
 
