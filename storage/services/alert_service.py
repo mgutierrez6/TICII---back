@@ -2,22 +2,24 @@ import json
 from storage.db import get_connection
 
 
-def insert_alert(alert_type, trigger_mode, created_at, trigger_context=None, status="A"):
+def insert_alert(type, created_at, trigger_context=None, status="A", gps_lat=None, gps_lon=None):
     conn = get_connection()
     try:
         cursor = conn.cursor()
         cursor.execute(
             """
-            INSERT INTO alerts (alert_type, trigger_mode, trigger_context_json, status, created_at, resolved_at)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO alerts (type, trigger_context_json, created_at, status, resolved_at, gps_lat, gps_lon, sync_status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
-                alert_type,
-                trigger_mode,
+                type,
                 json.dumps(trigger_context) if trigger_context is not None else None,
-                status,
                 created_at,
+                status,
                 None,
+                gps_lat,
+                gps_lon,
+                "P",
             ),
         )
         conn.commit()
@@ -25,8 +27,7 @@ def insert_alert(alert_type, trigger_mode, created_at, trigger_context=None, sta
     finally:
         conn.close()
 
-
-def resolve_alert(alert_id, resolved_at, status="R"):
+def resolve_alert(alert_id, resolved_at):
     conn = get_connection()
     try:
         cursor = conn.cursor()
@@ -36,12 +37,27 @@ def resolve_alert(alert_id, resolved_at, status="R"):
             SET status = ?, resolved_at = ?
             WHERE alert_id = ?
             """,
-            (status, resolved_at, alert_id),
+            ("R", resolved_at, alert_id),
         )
         conn.commit()
     finally:
         conn.close()
 
+def escalate_alert(alert_id, resolved_at):
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            UPDATE alerts
+            SET status = ?, resolved_at = ?
+            WHERE alert_id = ?
+            """,
+            ("E", resolved_at, alert_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
 
 def get_active_alert():
     conn = get_connection()
@@ -65,7 +81,6 @@ def get_active_alert():
         return result
     finally:
         conn.close()
-
 
 def get_alert_by_id(alert_id):
     conn = get_connection()

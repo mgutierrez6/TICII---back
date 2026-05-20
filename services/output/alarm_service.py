@@ -1,30 +1,88 @@
 import lgpio
 import time
-from threading import Thread
+from threading import Thread, Event
 
 AUDIO = 24
+
+# abrir gpiochip
 chip = lgpio.gpiochip_open(0)
+
+# configurar pin como salida
 lgpio.gpio_claim_output(chip, AUDIO)
 
-def beep(duracion=0.2):
-	lgpio.gpio_write(chip, AUDIO, 1)
-	time.sleep(duracion)
-	lgpio.gpio_write(chip, AUDIO, 0)
+class AlarmService:
+	def __init__(self):
+		self.thread = None
+		self.stop_event = Event()
 
-def alarma_leve():
-	for _ in range(3):
-		beep(0.2)
-		time.sleep(1.0)
+	def _beep(self, duracion=0.2):
+		if self.stop_event.is_set():
+			return
 
-def alarma_media():
-	for _ in range(5):
-		beep(0.2)
-		time.sleep(0.3)
+		lgpio.gpio_write(chip, AUDIO, 1)
+		time.sleep(duracion)
+		lgpio.gpio_write(chip, AUDIO, 0)
 
-def alarma_fuerte():
-	lgpio.gpio_write(chip, AUDIO, 1)
-	time.sleep(3)
-	lgpio.gpio_write(chip, AUDIO, 0)
+	def _sleep_interruptible(self, seconds):
+		# Espera, pero permite cortar antes si se llama stop_alarms()
+		self.stop_event.wait(seconds)
 
-def run_async(func):
-	Thread(target=func, daemon=True).start()
+	def alarma_leve(self):
+		for _ in range(3):
+			if self.stop_event.is_set():
+				break
+
+			self._beep(0.2)
+			self._sleep_interruptible(1.0)
+
+		lgpio.gpio_write(chip, AUDIO, 0)
+
+	def alarma_media(self):
+		for _ in range(5):
+			if self.stop_event.is_set():
+				break
+
+			self._beep(0.2)
+			self._sleep_interruptible(0.3)
+
+		lgpio.gpio_write(chip, AUDIO, 0)
+
+	def alarma_fuerte(self):
+		if self.stop_event.is_set():
+			lgpio.gpio_write(chip, AUDIO, 0)
+			return
+
+		lgpio.gpio_write(chip, AUDIO, 1)
+
+		self._sleep_interruptible(3)
+
+		lgpio.gpio_write(chip, AUDIO, 0)
+
+	def run_async(self, func):
+		# Arranca una alarma en un thread.
+		# Si ya hay una alarma sonando, no lanza otra encima.
+		if self.thread and self.thread.is_alive():
+			return
+
+		self.stop_event.clear()
+
+		self.thread = Thread(
+			target=func,
+			daemon=True
+		)
+
+		self.thread.start()
+
+	def stop_alarms(self):
+		# Detiene la alarma actual.
+		self.stop_event.set()
+		lgpio.gpio_write(chip, AUDIO, 0)
+
+	def cleanup(self):
+		# Limpieza final GPIO. 
+		self.stop_alarms()
+
+		lgpio.gpio_write(chip, AUDIO, 0)
+
+		lgpio.gpio_free(chip, AUDIO)
+		lgpio.gpiochip_close(chip)

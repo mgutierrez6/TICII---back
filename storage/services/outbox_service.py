@@ -3,10 +3,10 @@ from storage.db import get_connection
 from config.config_loader import load_device_config
 from storage.services.event_service import insert_event
 from storage.services.alert_service import insert_alert, get_active_alert
-
+ 
 def now():
     return datetime.now(timezone.utc).isoformat()
-
+ 
 def enqueue(entity_type, entity_id, created_at, status="P"):
     conn = get_connection()
     try:
@@ -22,55 +22,48 @@ def enqueue(entity_type, entity_id, created_at, status="P"):
         return cursor.lastrowid
     finally:
         conn.close()
-
+ 
 # Funciones de suba de Eventos y Alertas
-
-def handle_event(event_type, payload=None, severity=None, gps_lat=None, gps_lon=None):
+def handle_event(e_or_a, type, payload=None, severity=None, gps_lat=None, gps_lon=None):
     config = load_device_config()
-
-    event_id = insert_event(
-        event_type=event_type,
-        severity=severity,
-        timestamp=now(),
-        payload=payload,
-        gps_lat=gps_lat,
-        gps_lon=gps_lon,
-    )
-
-    if config["configured"]:
-        enqueue(entity_type="E", entity_id=event_id, created_at=now())
-        print(f"Evento {event_type} '{event_id}' encolado")
+ 
+    if e_or_a == "A":
+        active_alert = get_active_alert()
+        if active_alert is not None and active_alert["type"] == type:
+            print(f"Alerta '{type}' ya activa, no se crea una nueva")
+            return active_alert["alert_id"]
+ 
+        id = insert_alert(
+            type=type,
+            trigger_mode="AUTO",
+            created_at=now(),
+            trigger_context=payload,
+        )
+ 
+        enqueue(entity_type="A", entity_id=id, created_at=now())
+        print(f"Alerta '{type}' encolada para sync con ID {id}")
+ 
+        return id
+   
+    elif e_or_a == "E":
+        id = insert_event(
+            type=type,
+            severity=severity,
+            created_at=now(),
+            payload=payload,
+            gps_lat=gps_lat,
+            gps_lon=gps_lon,
+        )
+ 
+        enqueue(entity_type="E", entity_id=id, created_at=now())
+        print(f"Evento {type} '{id}' encolado para sync")
+ 
+        return id
+   
     else:
-        print("Dispositivo no configurado")
-
-    return event_id
-
-
-def handle_alert(alert_type, trigger_mode, trigger_context=None):
-    config = load_device_config()
-
-    active_alert = get_active_alert()
-    if active_alert is not None:
-        return active_alert["alert_id"]
-
-    alert_id = insert_alert(
-        alert_type=alert_type,
-        trigger_mode=trigger_mode,
-        created_at=now(),
-        trigger_context=trigger_context,
-        status="A",
-    )
-
-    if config["configured"]:
-        enqueue(entity_type="A", entity_id=alert_id, created_at=now())
-        print(f"Alerta {alert_type} '{alert_id}' encolada")
-    else:
-        print("Dispositivo no configurado")
-
-    return alert_id
-
+        raise ValueError("Tipo desconocido, debe ser 'E' para evento o 'A' para alerta")
+ 
 # Funciones de Estado
-
 def list_pending(limit=10):
     conn = get_connection()
     try:
@@ -88,8 +81,7 @@ def list_pending(limit=10):
         return [dict(row) for row in rows]
     finally:
         conn.close()
-
-
+ 
 def mark_in_progress(outbox_id):
     conn = get_connection()
     try:
@@ -105,8 +97,7 @@ def mark_in_progress(outbox_id):
         conn.commit()
     finally:
         conn.close()
-
-
+ 
 def mark_sent(outbox_id, sent_at):
     conn = get_connection()
     try:
@@ -122,8 +113,7 @@ def mark_sent(outbox_id, sent_at):
         conn.commit()
     finally:
         conn.close()
-
-
+ 
 def mark_failed(outbox_id, last_error):
     conn = get_connection()
     try:
