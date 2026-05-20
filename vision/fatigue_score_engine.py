@@ -9,6 +9,9 @@ class FatigueScoreEngine:
 		"nod":         3,
 		"micro_sleep": 2,
 		"asleep":      10,
+		"co2_atencion":  2,   # sube lento, es ambiental
+		"co2_fatigado":  5,
+		"co2_critico":   12,
 	}
 
 	DECAY_RATE     = 0.5
@@ -63,6 +66,16 @@ class FatigueScoreEngine:
 		self._last_signals["nod"]         = nod
 		self._last_signals["eyes_closed"] = eyes_closed
 
+		# CO2 suma continuamente si está elevado (cada llamada = cada frame)
+		# pero solo cada N segundos para no saturar
+		co2_key = f"co2_{co2_level.lower()}"
+		if co2_key in self.SCORE_INCREMENTS:
+			# Usar el mismo mecanismo de micro_sleep: cada 30 frames
+			self._co2_frames = getattr(self, '_co2_frames', 0) + 1
+			if self._co2_frames % 30 == 0:
+				self._add_score(co2_key)
+				any_signal = True
+		
 		return events
 
 	def _add_score(self, signal_type: str):

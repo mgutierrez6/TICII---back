@@ -35,7 +35,6 @@ def handle_event(e_or_a, type, payload=None, severity=None, gps_lat=None, gps_lo
  
         id = insert_alert(
             type=type,
-            trigger_mode="AUTO",
             created_at=now(),
             trigger_context=payload,
         )

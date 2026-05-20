@@ -28,6 +28,20 @@ CREATE TABLE IF NOT EXISTS connectivity_log (
     timestamp TEXT NOT NULL,
     ssid TEXT NOT NULL
 );
- 
+
+CREATE TABLE IF NOT EXISTS sync_outbox (
+    outbox_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    entity_type   TEXT NOT NULL CHECK (entity_type IN ('E', 'A')),
+    entity_id     INTEGER NOT NULL,
+    status        TEXT NOT NULL DEFAULT 'P'
+                  CHECK (status IN ('P','I','S','F')),
+                  -- P=pending, I=in_progress, S=sent, F=failed
+    attempt_count INTEGER NOT NULL DEFAULT 0,
+    last_error    TEXT,
+    created_at    TEXT NOT NULL,
+    sent_at       TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_outbox_status ON sync_outbox(status);
 CREATE INDEX If NOT EXISTS idx_events_timestamp ON events(created_at);
 CREATE INDEX If NOT EXISTS idx_alerts_status ON alerts(status);

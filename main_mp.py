@@ -14,6 +14,7 @@ from storage.fatigue_logger import FatigueLogger
 from threading import Thread
 from storage.services.outbox_service import handle_event
 from storage.sync_worker import SyncWorker
+from services.input.co2_service import CO2Service
  
  
 def main():
@@ -39,6 +40,10 @@ def main():
         on_long_press=system_state.request_configuration,
         on_short_press=alarm_scheduler.stop_alarms,  
     )
+
+    co2_service = CO2Service()
+    co2_service.start()
+
  
     config = load_device_config()
     print("Config actual:", config)
@@ -65,8 +70,11 @@ def main():
  
             frame, yawn, eyes_closed, closed_frames, nod, nod_count, mouth_open, phone_detected = detector.detect(frame)
  
+            # CO2 
+            _, _, co2_level, co2_ready = co2_service.get_reading()
+
             # --- Score y eventos ---
-            events = score_engine.update(yawn, eyes_closed, closed_frames, nod)
+            events = score_engine.update(yawn, eyes_closed, closed_frames, nod, co2_level)
             asleep = "ASLEEP_START" in events
            
             if "ASLEEP_START" in events:
@@ -108,12 +116,18 @@ def main():
             cv2.putText(frame, f"Score: {score_engine.score:.0f} [{score_engine.level}]",
                         (30, 230), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
  
+            co2_ppm, _, co2_level, co2_ready = co2_service.get_reading()
+            co2_text = f"CO2: {co2_ppm}ppm [{co2_level}]" if co2_ready else "CO2: calentando..."
+            color = (0,255,0) if co2_level == "NORMAL" else (0,165,255) if co2_level == "ATENCION" else (0,0,255)
+            cv2.putText(frame, co2_text, (30, 310), cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
+            
             cv2.imshow("Driver Monitoring (MP)", frame)
  
             if cv2.waitKey(1) & 0xFF == ord('q'):
                 break
  
     finally:
+        sync_thread.stop()
         fatigue_logger.close()
         detector.close()
         camera.stop()

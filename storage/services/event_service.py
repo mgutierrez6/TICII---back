@@ -1,38 +1,29 @@
 import json
 from storage.db import get_connection
  
-def insert_event(
-    type,
-    created_at,
-    payload=None,
-    severity=None,
-    gps_lat=None,
-    gps_lon=None,
-):
+def insert_event(type, created_at, payload, severity, gps_lat, gps_lon):
     conn = get_connection()
     try:
         cursor = conn.cursor()
         cursor.execute(
             """
-            INSERT INTO events (type, severity, created_at, payload_json, gps_lat, gps_lon)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO events (type, severity, created_at, payload_json, gps_lat, gps_lon, sync_status)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 type,
-                severity,
+                severity or "L",      # default bajo si no se especifica
                 created_at,
                 json.dumps(payload) if payload is not None else None,
                 gps_lat,
                 gps_lon,
+                "P",                  # pending sync por defecto
             ),
         )
         conn.commit()
-        event_id = cursor.lastrowid
+        return cursor.lastrowid
     finally:
         conn.close()
- 
-    return event_id
- 
  
 def get_event_by_id(event_id):
     conn = get_connection()
