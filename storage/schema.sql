@@ -42,6 +42,14 @@ CREATE TABLE IF NOT EXISTS sync_outbox (
     sent_at       TEXT
 );
 
+CREATE TABLE IF NOT EXISTS trips (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    device_id TEXT NOT NULL,
+    start_time TIMESTAMPTZ NOT NULL,
+    end_time TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_outbox_status ON sync_outbox(status);
 CREATE INDEX If NOT EXISTS idx_events_timestamp ON events(created_at);
 CREATE INDEX If NOT EXISTS idx_alerts_status ON alerts(status);

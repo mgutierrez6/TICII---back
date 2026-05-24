@@ -2,7 +2,7 @@ import time
 
 class FatigueScoreEngine:
 
-	ASLEEP_FRAMES_THRESHOLD = 20
+	ASLEEP_FRAMES_THRESHOLD = 45 # 1.5 segs aprox
 
 	SCORE_INCREMENTS = {
 		"yawn":        5,
@@ -14,7 +14,7 @@ class FatigueScoreEngine:
 		"co2_critico":   12,
 	}
 
-	DECAY_RATE     = 0.5
+	DECAY_RATE     = 1.0
 	DECAY_INTERVAL = 1.0
 
 	def __init__(self):
