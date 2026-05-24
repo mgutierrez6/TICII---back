@@ -96,7 +96,7 @@ class Mediapipe_Detector:
 
 			# Actualiza frame para el thread de YOLO
 			with self._yolo_lock:
-				self._latest_frame_for_yolo = frame.copy()
+				self._latest_frame_for_yolo = cv2.resize(frame, (320, 240))
 
 			left_eye = [33, 160, 158, 133, 153, 144]
 			right_eye = [362, 385, 387, 263, 373, 380]

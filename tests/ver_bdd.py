@@ -1,6 +1,6 @@
 import sqlite3
 
-DB_PATH = "fatigue_test.db"
+DB_PATH = "./runtime/data.db"
 
 def tabla(titulo, query, conn):
     print(f"\n{'='*55}")

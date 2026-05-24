@@ -1,7 +1,7 @@
 import threading
 import requests
 from time import sleep
-from connectivity import is_connected
+from connectivity.connectivity_checker import is_connected
 from config.config_loader import load_device_config
 from storage.services.outbox_service import (
     list_pending, mark_in_progress, mark_sent, mark_failed, now
@@ -87,7 +87,7 @@ class SyncWorker(threading.Thread):
         payload = self._build_payload(item)
 
         response = requests.post(
-            f"{api_url}/ingest",
+            f"{api_url}/ingestData",
             json=payload,
             headers={
                 "x-api-key":    api_key,
