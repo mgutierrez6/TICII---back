@@ -86,6 +86,9 @@ class SyncWorker(threading.Thread):
 
         payload = self._build_payload(item)
 
+        # print("[DEBUG] payload:", payload)
+        # print("[DEBUG] api_key presente:", bool(api_key))
+        
         response = requests.post(
             f"{api_url}/ingestData",
             json=payload,
@@ -95,6 +98,10 @@ class SyncWorker(threading.Thread):
             },
             timeout=10,
         )
+        
+        # print("[DEBUG] URL:", f"{api_url}/ingestData")
+        # print("[DEBUG] status:", response.status_code)
+        # print("[DEBUG] text:", response.text)
 
         if response.status_code not in (200, 201):
             raise RuntimeError(
