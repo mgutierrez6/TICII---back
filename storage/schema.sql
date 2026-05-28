@@ -8,7 +8,9 @@ CREATE TABLE IF NOT EXISTS events (
     gps_lon REAL,
     payload_json TEXT,
     sync_status TEXT NOT NULL
-        CHECK (sync_status IN ('P','I','F','D')) -- P = pending, I = in progress, F = failed, D = dead
+        CHECK (sync_status IN ('P','I','F','D')), -- P = pending, I = in progress, F = failed, D = dead
+    trip_id INTEGER,
+    FOREIGN KEY (trip_id) REFERENCES trips(trip_id)
 );
  
 CREATE TABLE IF NOT EXISTS alerts (
@@ -21,7 +23,9 @@ CREATE TABLE IF NOT EXISTS alerts (
     gps_lat     REAL,
     gps_lon     REAL,
     sync_status TEXT NOT NULL
-        CHECK (sync_status IN ('P','I','F','D')) -- P = pending, I = in progress, F = failed, D = dead
+        CHECK (sync_status IN ('P','I','F','D')), -- P = pending, I = in progress, F = failed, D = dead
+    trip_id INTEGER,
+    FOREIGN KEY (trip_id) REFERENCES trips(trip_id)
 );
  
 CREATE TABLE IF NOT EXISTS connectivity_log (
@@ -48,6 +52,20 @@ CREATE TABLE IF NOT EXISTS users (
     hotspot_ssid        TEXT,
     hotspot_password    TEXT
 ) 
+
+CREATE TABLE IF NOT EXISTS trips (
+    trip_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    status TEXT NOT NULL CHECK (status IN ('A', 'D')), -- A = active, D = done
+    username TEXT,
+    ignition_on_at TEXT NOT NULL,
+    ignition_off_at TEXT NOT ,
+    start_lat float,
+    start_lon float,
+    end_lat float,
+    end_lon float,
+    avg_speed float,
+    max_speed float
+)
 
 CREATE INDEX IF NOT EXISTS idx_outbox_status ON sync_outbox(status);
 CREATE INDEX If NOT EXISTS idx_events_timestamp ON events(created_at);

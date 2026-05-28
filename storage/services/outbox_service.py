@@ -24,7 +24,7 @@ def enqueue(entity_type, entity_id, created_at, status="P"):
         conn.close()
  
 # Funciones de suba de Eventos y Alertas
-def handle_event(e_or_a, type, payload=None, severity=None, gps_lat=None, gps_lon=None):
+def handle_event(e_or_a, trip_id, type, payload=None, severity=None, gps_lat=None, gps_lon=None):
     config = load_device_config()
  
     if e_or_a == "A":
@@ -34,6 +34,7 @@ def handle_event(e_or_a, type, payload=None, severity=None, gps_lat=None, gps_lo
             return active_alert["alert_id"]
  
         id = insert_alert(
+            trip_id=trip_id,
             type=type,
             created_at=now(),
             trigger_context=payload,
@@ -46,6 +47,7 @@ def handle_event(e_or_a, type, payload=None, severity=None, gps_lat=None, gps_lo
    
     elif e_or_a == "E":
         id = insert_event(
+            trip_id=trip_id,
             type=type,
             severity=severity,
             created_at=now(),
