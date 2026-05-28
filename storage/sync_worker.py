@@ -1,7 +1,7 @@
 import threading
 import requests
 from time import sleep
-from connectivity import is_connected
+from connectivity.connectivity_checker import is_connected
 from config.config_loader import load_device_config
 from storage.services.outbox_service import (
     list_pending, mark_in_progress, mark_sent, mark_failed, now
@@ -86,8 +86,11 @@ class SyncWorker(threading.Thread):
 
         payload = self._build_payload(item)
 
+        # print("[DEBUG] payload:", payload)
+        # print("[DEBUG] api_key presente:", bool(api_key))
+        
         response = requests.post(
-            f"{api_url}/ingest",
+            f"{api_url}/ingestData",
             json=payload,
             headers={
                 "x-api-key":    api_key,
@@ -95,6 +98,10 @@ class SyncWorker(threading.Thread):
             },
             timeout=10,
         )
+        
+        # print("[DEBUG] URL:", f"{api_url}/ingestData")
+        # print("[DEBUG] status:", response.status_code)
+        # print("[DEBUG] text:", response.text)
 
         if response.status_code not in (200, 201):
             raise RuntimeError(

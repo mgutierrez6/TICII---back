@@ -12,6 +12,8 @@ def get_connection():
 
 def init_db():
     conn = get_connection()
+    conn.execute("PRAGMA journal_mode=WAL")   # ← agregar esto
+    conn.execute("PRAGMA synchronous=NORMAL") # más rápido con WAL
     try:
         with open(SCHEMA_PATH, "r", encoding="utf-8") as f:
             conn.executescript(f.read())

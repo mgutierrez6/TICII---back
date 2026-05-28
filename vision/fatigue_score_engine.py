@@ -2,7 +2,7 @@ import time
 
 class FatigueScoreEngine:
 
-	ASLEEP_FRAMES_THRESHOLD = 20
+	ASLEEP_FRAMES_THRESHOLD = 45 # 1.5 segs aprox
 
 	SCORE_INCREMENTS = {
 		"yawn":        5,
@@ -14,7 +14,7 @@ class FatigueScoreEngine:
 		"co2_critico":   12,
 	}
 
-	DECAY_RATE     = 0.5
+	DECAY_RATE     = 1.0
 	DECAY_INTERVAL = 1.0
 
 	def __init__(self):
@@ -27,10 +27,15 @@ class FatigueScoreEngine:
 			"nod":         False,
 			"eyes_closed": False,
 		}
+		self._yawn_cooldown = 0
+		self.YAWN_COOLDOWN_FRAMES = 30 
 
-	def update(self, yawn: bool, eyes_closed: bool, closed_frames: int, nod: bool,  co2_level="NORMAL") -> list[str]:
+	def update(self, yawn: bool, eyes_closed: bool, closed_frames: int, nod: bool,  co2_level="NORMAL", mouth_open=False) -> list[str]:
 		events = []
 		any_signal = False
+		
+		if mouth_open:
+			eyes_closed = False
 
 		currently_asleep = closed_frames >= self.ASLEEP_FRAMES_THRESHOLD
 		if currently_asleep and not self._asleep:
@@ -41,9 +46,13 @@ class FatigueScoreEngine:
 			events.append("ASLEEP_END")
 		self._asleep = currently_asleep
 
-		if yawn and not self._last_signals["yawn"]:
+		if self._yawn_cooldown > 0:
+			self._yawn_cooldown -= 1
+		
+		if yawn and not self._last_signals["yawn"] and self._yawn_cooldown == 0:
 			events.append("YAWN")
 			self._add_score("yawn")
+			self._yawn_cooldown = self.YAWN_COOLDOWN_FRAMES
 			any_signal = True
 
 		if nod and not self._last_signals["nod"]:

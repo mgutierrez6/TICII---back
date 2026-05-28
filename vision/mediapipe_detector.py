@@ -89,6 +89,7 @@ class Mediapipe_Detector:
 		yawn = False
 		eyes_closed = False
 		nod = False
+		looking_away = False 
 		phone_detected = False
 
 		if results.multi_face_landmarks:
@@ -96,7 +97,7 @@ class Mediapipe_Detector:
 
 			# Actualiza frame para el thread de YOLO
 			with self._yolo_lock:
-				self._latest_frame_for_yolo = frame.copy()
+				self._latest_frame_for_yolo = cv2.resize(frame, (320, 240))
 
 			left_eye = [33, 160, 158, 133, 153, 144]
 			right_eye = [362, 385, 387, 263, 373, 380]
@@ -149,12 +150,15 @@ class Mediapipe_Detector:
 					self.nod_count += 1
 					self.nod_state = "UP"
 			self.prev_nose_y = nose.y
+			
+			nose_x = face[1].x  # normalizado 0-1, 0.5 es centro
+			looking_away = abs(nose_x - 0.5) > 0.28
 
 			# Lee cache YOLO
 			with self._yolo_lock:
 				phone_detected = self._phone_detected_cache
 
-		return frame, yawn, eyes_closed, self.closed_frames, nod, self.nod_count, self.mouth_open, phone_detected
+		return frame, yawn, eyes_closed, self.closed_frames, nod, self.nod_count, self.mouth_open, phone_detected, looking_away
 
 	def close(self):
 		self._stop_event.set()

@@ -1,3 +1,5 @@
+import os
+os.environ["QT_QPA_PLATFORM"] = "xcb"
 import cv2
 from services.input.camera_service import CameraService
 from vision.mediapipe_detector import Mediapipe_Detector
@@ -31,25 +33,38 @@ def main():
  
     detector = Mediapipe_Detector()
     system_state = SystemState()
-    score_engine = FatigueScoreEngine()
     alarm_scheduler = AlarmScheduler()
-    fatigue_logger = FatigueLogger()
+    # fatigue_logger = FatigueLogger()
  
+    estado = {
+    "deteccion_activa": False,
+    "score_engine": FatigueScoreEngine(),
+    "dormido": False,
+    }
+
+    def on_short_press():
+        if estado["deteccion_activa"]:
+            estado["deteccion_activa"] = False
+            estado["dormido"] = False 
+            estado["score_engine"] = FatigueScoreEngine()
+            alarm_scheduler.stop_alarms()
+            print("Detección detenida")
+        else:
+            estado["deteccion_activa"] = True
+            print("Detección iniciada")
+
     button_service = ButtonService(
         pin=17,
         on_long_press=system_state.request_configuration,
-        on_short_press=alarm_scheduler.stop_alarms,  
+        on_short_press=on_short_press,
     )
 
     co2_service = CO2Service()
     co2_service.start()
-
  
     config = load_device_config()
     print("Config actual:", config)
     print("Presioná 'q' para salir")
-   
-    dormido = False
  
     try:
         while True:
@@ -59,6 +74,9 @@ def main():
                 continue
  
             if system_state.start_configuration():
+                estado["deteccion_activa"] = False  # pausar durante config
+                estado["dormido"] = False 
+                estado["score_engine"] = FatigueScoreEngine()
                 print("Iniciando modo configuración...")
                 cv2.destroyWindow("Driver Monitoring (MP)")
                 qr_ok = run_qr_setup(camera)
@@ -67,30 +85,40 @@ def main():
                 system_state.finish_configuration()
                 print("Configuración finalizada")
                 continue
+                
+            if not estado["deteccion_activa"]:
+                # Mostrar pantalla de espera
+                cv2.putText(frame, "Presiona boton para iniciar", (30, 240),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+                cv2.imshow("Driver Monitoring (MP)", frame)
+                if cv2.waitKey(1) & 0xFF == ord('q'):
+                    break
+                continue
  
-            frame, yawn, eyes_closed, closed_frames, nod, nod_count, mouth_open, phone_detected = detector.detect(frame)
+            frame, yawn, eyes_closed, closed_frames, nod, nod_count, mouth_open, phone_detected, looking_away = detector.detect(frame)
  
             # CO2 
             _, _, co2_level, co2_ready = co2_service.get_reading()
 
             # --- Score y eventos ---
-            events = score_engine.update(yawn, eyes_closed, closed_frames, nod, co2_level)
+            events = estado["score_engine"].update(yawn, eyes_closed, closed_frames, nod, co2_level, mouth_open)
             asleep = "ASLEEP_START" in events
            
             if "ASLEEP_START" in events:
-                dormido = True
+                estado["dormido"] = True
             elif "ASLEEP_END" in events:
-                dormido = False
+                estado["dormido"] = False
  
             # --- Alarmas ---
-            alarm_scheduler.check(score_engine.level, dormido)
+            alarm_scheduler.check(estado["score_engine"].level, estado["dormido"])
  
             # --- Logging ---
             for event in events:
-                handle_event("E", event, payload={"closed_frames": closed_frames} if event == "ASLEEP" else None)
-                fatigue_logger.log_event(event, {"closed_frames": closed_frames} if event == "ASLEEP" else None)
+                sev = "H" if "ASLEEP" in event else "M" if event in ("YAWN", "NOD") else "L"
+                handle_event("E", event, severity=sev, payload={"closed_frames": closed_frames} if event == "ASLEEP" else None)
+                # fatigue_logger.log_event(event, {"closed_frames": closed_frames} if event == "ASLEEP" else None)
  
-            fatigue_logger.log_score_if_due(score_engine.score, score_engine.level)
+            # fatigue_logger.log_score_if_due(score_engine.score, score_engine.level)
            
             # --- Debug visual ---
             if yawn:
@@ -103,17 +131,21 @@ def main():
                 cv2.putText(frame, "DORMIDO", (30, 110),
                             cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
  
+            if looking_away:
+                cv2.putText(frame, "DISTRACTED", (30, 350),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 165, 255), 2) 
+ 
             if phone_detected:
                 cv2.putText(frame, "TELEFONO", (30, 270),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 165, 255), 2)
-                fatigue_logger.log_event("PHONE_DETECTED")
+                # fatigue_logger.log_event("PHONE_DETECTED")
                 alarm_scheduler.check_phone()
  
             cv2.putText(frame, f"Closed frames: {closed_frames}", (30, 150),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
             cv2.putText(frame, f"Nods: {nod_count}", (30, 190),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
-            cv2.putText(frame, f"Score: {score_engine.score:.0f} [{score_engine.level}]",
+            cv2.putText(frame, f"Score: {estado['score_engine'].score:.0f} [{estado['score_engine'].level}]",
                         (30, 230), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
  
             co2_ppm, _, co2_level, co2_ready = co2_service.get_reading()
@@ -127,8 +159,10 @@ def main():
                 break
  
     finally:
+        co2_service.stop()
+        connectivity.stop()
         sync_thread.stop()
-        fatigue_logger.close()
+        # fatigue_logger.close()
         detector.close()
         camera.stop()
         cv2.destroyAllWindows()

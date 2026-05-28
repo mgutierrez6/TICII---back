@@ -140,3 +140,10 @@ class ConnectivityChecker:
                 return True
 
         return False
+
+def is_connected():
+    result = subprocess.run(
+        ["ping", "-c", "1", "-W", "2", "8.8.8.8"],
+        capture_output=True
+    )
+    return result.returncode == 0
