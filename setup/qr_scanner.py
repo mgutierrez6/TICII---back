@@ -1,9 +1,14 @@
+#qr scanner.py
 import cv2
 from time import time, sleep
 import json
+
+from sqlalchemy import null
 from config.config_loader import load_device_config, save_device_config
 from datetime import datetime
 from services.input.camera_service import CameraService
+from storage.db import get_connection
+
 
 def now():
     return datetime.utcnow().isoformat()
@@ -33,7 +38,7 @@ def qr_scanner(camera_service, timeout=15):
             sleep(0.1)
             continue
             
-        cv2.imshow("QR Scanner", frame)
+        cv2.imshow("QR Scanner", frame) # solo con display on
         cv2.waitKey(1)
 
         data, bbox, _ = detector.detectAndDecode(frame)
@@ -50,7 +55,7 @@ def qr_interpreter(payload):
         print("QR inválido (no JSON)")
         return False
 
-    required = ["vehicle_plate", "hotspot_ssid", "hotspot_password"]
+    required = ["username", "hotspot_ssid", "hotspot_password"]
 
     for field in required:
         if field not in data:
@@ -59,13 +64,80 @@ def qr_interpreter(payload):
 
     config = load_device_config()
 
-    config["configured"] = True
-    config["vehicle_plate"] = data["vehicle_plate"]
-    config["installed_at"] = now()
-    config["hotspot_ssid"] = data["hotspot_ssid"]
-    config["hotspot_password"] = data["hotspot_password"]
-
+    if data["vehicle_plate"] != null:
+        config["configured"] = True
+        config["vehicle_plate"] = data["vehicle_plate"]
+        config["installed_at"] = now()
     save_device_config(config)
 
-    print("Config actualizada")
+    update_local_user(
+        username=data["username"],
+        hotspot_ssid=data["hotspot_ssid"],
+        hotspot_password=data["hotspot_password"]
+    )
+
+    print("Config y usuario local actualizados")
     return True
+
+def update_local_user(username, hotspot_ssid, hotspot_password):
+    conn = get_connection()
+    cur = conn.cursor()
+
+    try:
+        cur.execute(
+            """
+            SELECT username
+            FROM users
+            WHERE username = ?
+            """,
+            (username,)
+        )
+
+        existing_user = cur.fetchone()
+
+        if existing_user:
+            cur.execute(
+                """
+                UPDATE users
+                SET hotspot_ssid = ?,
+                    hotspot_password = ?
+                WHERE username = ?
+                """,
+                (
+                    hotspot_ssid,
+                    hotspot_password,
+                    username
+                )
+            )
+
+            print(f"Usuario local actualizado: {username}")
+
+        else:
+            cur.execute(
+                """
+                INSERT INTO users (
+                    username,
+                    hotspot_ssid,
+                    hotspot_password
+                )
+                VALUES (?, ?, ?)
+                """,
+                (
+                    username,
+                    hotspot_ssid,
+                    hotspot_password
+                )
+            )
+
+            print(f"Usuario local creado: {username}")
+
+        conn.commit()
+
+    except Exception as e:
+        conn.rollback()
+        print(f"Error actualizando usuario local: {e}")
+        raise
+
+    finally:
+        cur.close()
+        conn.close()

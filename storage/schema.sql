@@ -1,3 +1,4 @@
+-- schema.sql
 CREATE TABLE IF NOT EXISTS events (
     event_id INTEGER PRIMARY KEY AUTOINCREMENT,
     type TEXT NOT NULL,
@@ -15,18 +16,18 @@ CREATE TABLE IF NOT EXISTS alerts (
     type TEXT NOT NULL,
     trigger_context_json TEXT,
     created_at TEXT NOT NULL,
-    status TEXT NOT NULL DEFAULT 'A' CHECK (status IN ('A','R','E')), -- A = active, R = resolved, E = escalated
+    status        TEXT NOT NULL DEFAULT 'A' CHECK (status IN ('A','R','E')), -- A = active, R = resolved, E = escalated
     resolved_at TEXT,
-    gps_lat REAL,
-    gps_lon REAL,
+    gps_lat     REAL,
+    gps_lon     REAL,
     sync_status TEXT NOT NULL
         CHECK (sync_status IN ('P','I','F','D')) -- P = pending, I = in progress, F = failed, D = dead
 );
  
 CREATE TABLE IF NOT EXISTS connectivity_log (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    timestamp TEXT NOT NULL,
-    ssid TEXT NOT NULL
+    id INTEGER  PRIMARY KEY AUTOINCREMENT,
+    timestamp   TEXT NOT NULL,
+    ssid TEXT   NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS sync_outbox (
@@ -41,6 +42,12 @@ CREATE TABLE IF NOT EXISTS sync_outbox (
     created_at    TEXT NOT NULL,
     sent_at       TEXT
 );
+
+CREATE TABLE IF NOT EXISTS users (
+    username            TEXT PRIMARY KEY,
+    hotspot_ssid        TEXT,
+    hotspot_password    TEXT
+) 
 
 CREATE INDEX IF NOT EXISTS idx_outbox_status ON sync_outbox(status);
 CREATE INDEX If NOT EXISTS idx_events_timestamp ON events(created_at);
