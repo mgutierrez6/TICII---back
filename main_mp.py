@@ -6,6 +6,7 @@ from services.input.co2_service import CO2Service
 from services.input.gps_service import GPSService
 from services.input.button_service import ButtonService
 from services.output.alarm_scheduler import AlarmScheduler
+from services.display.display_service import DisplayService
 
 from vision.mediapipe_detector import Mediapipe_Detector
 from vision.fatigue_score_engine import FatigueScoreEngine
@@ -36,7 +37,7 @@ def main():
     gps = GPSService()
     gps.start()
 
-    # display = DisplayService() # Esto seria lo d la pantalla
+    display = DisplayService() # Esto seria lo d la pantalla
  
     connectivity = ConnectivityChecker()
     connectivity.start()
@@ -96,7 +97,7 @@ def main():
             })
 
             # preguntar usuario
-            # display.start() # Esto seria lo d la pantalla tmb
+            display.start() # Esto seria lo d la pantalla tmb
             print("Detección detenida")
         else:
             estado["deteccion_activa"] = True
@@ -110,6 +111,7 @@ def main():
                 "speed_sum": trip["speed_sum"],
                 "speed_samples": trip["speed_samples"],
                 "max_speed": trip["max_speed"],
+                "username": display.get_username()
             })
             clean_trip_data()
             print("Detección iniciada")
