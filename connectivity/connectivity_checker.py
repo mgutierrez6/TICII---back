@@ -2,7 +2,7 @@ import time
 import subprocess
 from threading import Thread
 import unicodedata
-from services.output.light_service import LightService 
+# from services.output.light_service import LightService 
 
 from config.config_loader import load_device_config
 
@@ -12,7 +12,7 @@ class ConnectivityChecker:
         self.scan_interval = scan_interval
         self.running = False
         self.thread = None
-        self.light_service = LightService()
+        # self.light_service = LightService()
 
     def start(self):
         if self.running:
@@ -38,19 +38,19 @@ class ConnectivityChecker:
             password = self.normalize_text(config.get("hotspot_password"))
 
             if not ssid or not password:
-                self.light_service.single_on("red")
+                # self.light_service.single_on("red")
                 print("No hay WiFi configurado todavía")
                 time.sleep(self.scan_interval)
                 continue
 
             # ya estoy conectado a ESA red y con internet
             if self._connected_to_target(ssid) and self._has_internet():
-                self.light_service.single_on("green")
+                # self.light_service.single_on("green")
                 time.sleep(self.scan_interval)
                 continue
 
             if self._wifi_in_range(ssid):
-                self.light_service.single_on("yellow",True)
+                # self.light_service.single_on("yellow",True)
                 
                 print(f"Red {ssid} detectada. Intentando conectar...")
                 self._connect_wifi(ssid, password)
@@ -60,7 +60,7 @@ class ConnectivityChecker:
                 else:
                     print("Falló la conexión (contraseña o señal)")
             else:
-                self.light_service.single_on("yellow")
+                # self.light_service.single_on("yellow")
                 print(f"Red {ssid} no está en rango")
 
             time.sleep(self.scan_interval)

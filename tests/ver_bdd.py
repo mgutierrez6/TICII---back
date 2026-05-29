@@ -30,5 +30,13 @@ tabla("ALERTAS",
 tabla("SYNC OUTBOX",
     "SELECT outbox_id, entity_type, entity_id, status, attempt_count, last_error FROM sync_outbox ORDER BY outbox_id",
     conn)
+    
+tabla("USERS",
+    "SELECT * FROM users",
+    conn)
+    
+tabla("TRIPS",
+    "SELECT * FROM trips",
+    conn)
 
 conn.close()

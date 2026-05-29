@@ -47,7 +47,21 @@ CREATE TABLE IF NOT EXISTS users (
     username            TEXT PRIMARY KEY,
     hotspot_ssid        TEXT,
     hotspot_password    TEXT
-) 
+);
+
+CREATE TABLE IF NOT EXISTS trips (
+    trip_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    status TEXT NOT NULL CHECK (status IN ('A', 'D')), -- A = active, D = done
+    username TEXT,
+    start_time TEXT NOT NULL,
+    end_time TEXT,
+    start_lat float,
+    start_lon float,
+    end_lat float,
+    end_lon float,
+    avg_speed float,
+    max_speed float
+);
 
 CREATE INDEX IF NOT EXISTS idx_outbox_status ON sync_outbox(status);
 CREATE INDEX If NOT EXISTS idx_events_timestamp ON events(created_at);

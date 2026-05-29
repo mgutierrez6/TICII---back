@@ -2,7 +2,7 @@ import lgpio
 import time
 from threading import Thread, Event, Lock
 
-AUDIO = 24
+AUDIO = 21
 
 chip = lgpio.gpiochip_open(0)
 lgpio.gpio_claim_output(chip, AUDIO)

@@ -54,7 +54,7 @@ def main():
             print("Detección iniciada")
 
     button_service = ButtonService(
-        pin=17,
+        pin=18,
         on_long_press=system_state.request_configuration,
         on_short_press=on_short_press,
     )
