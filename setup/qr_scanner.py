@@ -55,26 +55,37 @@ def qr_interpreter(payload):
         print("QR inválido (no JSON)")
         return False
 
-    required = ["username", "hotspot_ssid", "hotspot_password"]
+    type = "v"
 
-    for field in required:
+    required_v = ["vehicle_plate"]
+    required_u = ["username", "hotspot_ssid", "hotspot_password"]
+
+    for field in required_v:
         if field not in data:
-            print(f"Falta {field}")
-            return False
+            type = "u"
+            break
+    
+    if type == "u":
+        for field in required_u:
+            if field not in data:
+                print(f"QR inválido (falta campo '{field}')")
+                return False
 
     config = load_device_config()
 
-    if data["vehicle_plate"] != null:
+    if data["vehicle_plate"] is not None:
         config["configured"] = True
         config["vehicle_plate"] = data["vehicle_plate"]
         config["installed_at"] = now()
-    save_device_config(config)
+        save_device_config(config)
+        print(f"Config actualizada con patente {data['vehicle_plate']}")
 
-    update_local_user(
-        username=data["username"],
-        hotspot_ssid=data["hotspot_ssid"],
-        hotspot_password=data["hotspot_password"]
-    )
+    else:
+        update_local_user(
+            username=data["username"],
+            hotspot_ssid=data["hotspot_ssid"],
+            hotspot_password=data["hotspot_password"]
+        )
 
     print("Config y usuario local actualizados")
     return True

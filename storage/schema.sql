@@ -57,8 +57,8 @@ CREATE TABLE IF NOT EXISTS trips (
     trip_id INTEGER PRIMARY KEY AUTOINCREMENT,
     status TEXT NOT NULL CHECK (status IN ('A', 'D')), -- A = active, D = done
     username TEXT,
-    ignition_on_at TEXT NOT NULL,
-    ignition_off_at TEXT NOT ,
+    start_time TEXT NOT NULL,
+    end_time TEXT NOT ,
     start_lat float,
     start_lon float,
     end_lat float,
