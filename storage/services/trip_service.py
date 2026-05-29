@@ -42,5 +42,6 @@ def end_trip(start_time, end_time, end_lat, end_lon, speed_sum, speed_samples, m
             ),
         )
         conn.commit()
+    
     finally:
         conn.close()

@@ -11,7 +11,7 @@ from vision.mediapipe_detector import Mediapipe_Detector
 from vision.fatigue_score_engine import FatigueScoreEngine
 
 #from storage.fatigue_logger import FatigueLogger
-from storage.services.outbox_service import handle_event
+from storage.services.outbox_service import handle_event, handle_new_trip, handle_trip
 from storage.services.trip_service import insert_trip, end_trip
 from storage.sync_worker import SyncWorker
 from storage.db import init_db
@@ -36,7 +36,7 @@ def main():
     gps = GPSService()
     gps.start()
 
-    display = DisplayService()
+    # display = DisplayService() # Esto seria lo d la pantalla
  
     connectivity = ConnectivityChecker()
     connectivity.start()
@@ -53,6 +53,7 @@ def main():
     }
 
     trip = {
+        "trip_id": None,
         "start_time": None,
         "end_time": None,
         "start_lat": None,
@@ -65,6 +66,7 @@ def main():
     }
 
     def clean_trip_data():
+        trip["trip_id"] = None
         trip["start_time"] = None
         trip["end_time"] = None
         trip["start_lat"] = None
@@ -85,16 +87,30 @@ def main():
             # trip
             trip["start_time"] = time.time()
             gps_data = gps.get_latest_data()
-            insert_trip(trip["start_time"], gps_data["lat"], gps_data["lon"])
+            trip["trip_id"] = insert_trip(trip["start_time"], gps_data["lat"], gps_data["lon"])
+            handle_new_trip({
+                "start_time": trip["start_time"],
+                "start_lat": trip["start_lat"],
+                "start_lon": trip["start_lon"],
+                "trip_id": trip["trip_id"]
+            })
 
             # preguntar usuario
-            display.start()
+            # display.start() # Esto seria lo d la pantalla tmb
             print("Detección detenida")
         else:
             estado["deteccion_activa"] = True
             # trip
             trip["end_time"] = time.time()
-            end_trip(trip["start_time"], trip["end_time"], trip["end_lat"], trip["end_lon"], trip["speed_sum"], trip["speed_samples"], trip["max_speed"], display.get_username())
+            handle_trip({
+                "start_time": trip["start_time"],
+                "end_time": trip["end_time"],
+                "end_lat": trip["end_lat"],
+                "end_lon": trip["end_lon"],
+                "speed_sum": trip["speed_sum"],
+                "speed_samples": trip["speed_samples"],
+                "max_speed": trip["max_speed"],
+            })
             clean_trip_data()
             print("Detección iniciada")
 
@@ -164,12 +180,12 @@ def main():
                 estado["dormido"] = False
  
             # --- Alarmas ---
-            alarm_scheduler.check(estado["score_engine"].level, estado["dormido"])
+            alarm_scheduler.check(estado["score_engine"].level, estado["dormido"],trip["trip_id"])
  
             # --- Logging ---
             for event in events:
                 sev = "H" if "ASLEEP" in event else "M" if event in ("YAWN", "NOD") else "L"
-                handle_event("E", trip_id, event, severity=sev, payload={"closed_frames": closed_frames} if event == "ASLEEP" else None)
+                handle_event("E", trip["trip_id"], event, severity=sev, payload={"closed_frames": closed_frames} if event == "ASLEEP" else None)
                 # fatigue_logger.log_event(event, {"closed_frames": closed_frames} if event == "ASLEEP" else None)
  
             # fatigue_logger.log_score_if_due(score_engine.score, score_engine.level)

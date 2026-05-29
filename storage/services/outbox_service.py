@@ -3,6 +3,7 @@ from storage.db import get_connection
 from config.config_loader import load_device_config
 from storage.services.event_service import insert_event
 from storage.services.alert_service import insert_alert, get_active_alert
+from storage.services.trip_service import end_trip, insert_trip
  
 def now():
     return datetime.now(timezone.utc).isoformat()
@@ -63,6 +64,30 @@ def handle_event(e_or_a, trip_id, type, payload=None, severity=None, gps_lat=Non
    
     else:
         raise ValueError("Tipo desconocido, debe ser 'E' para evento o 'A' para alerta")
+    
+def handle_new_trip(trip_data):
+    trip_id = insert_trip(
+        start_time=trip_data["start_time"],
+        start_lat=trip_data["start_lat"],
+        start_lon=trip_data["start_lon"]
+    )
+    enqueue(entity_type="T", entity_id=trip_data["trip_id"], created_at=now())
+    print(f"Trip '{trip_id}' encolado para sync")
+    return trip_id
+
+def handle_trip(trip_data):
+    end_trip(
+        start_time = trip_data["start_time"],
+        end_time = trip_data["end_time"],
+        end_lat = trip_data["end_lat"],
+        end_lon = trip_data["end_lon"],
+        speed_sum = trip_data["speed_sum"],
+        speed_samples = trip_data["speed_samples"],
+        max_speed = trip_data["max_speed"],
+        username = trip_data["username"]
+    )
+    enqueue(entity_type="T", entity_id=trip_data["trip_id"], created_at=now())
+    print(f"Trip '{trip_data['trip_id']}' encolado para sync")
  
 # Funciones de Estado
 def list_pending(limit=10):

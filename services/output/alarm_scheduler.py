@@ -29,9 +29,9 @@ class AlarmScheduler:
             return self.alarm_service._alarma_fuerte
         return None
 
-    def _fire_alarm(self, alert_type, alarm_fn, payload=None):
+    def _fire_alarm(self, alert_type, alarm_fn, payload=None, trip_id=None):
         """Dispara la alarma física y loguea el evento. Sin bloqueo por alerta activa."""
-        handle_event("A", alert_type, payload=payload)
+        handle_event("A", alert_type, payload=payload, trip_id=trip_id)
         self.alarm_service.run_async(alarm_fn)
 
     def check_phone(self):
@@ -41,10 +41,11 @@ class AlarmScheduler:
                 alert_type="PHONE_ALARM",
                 alarm_fn=self.alarm_service._alarma_media,
                 payload={"timestamp": now, "reason": "PHONE_DETECTED"},
+                trip_id=trip_id
             )
             self._last_phone_alarm_time = now
 
-    def check(self, level: str, asleep: bool):
+    def check(self, level: str, asleep: bool, trip_id: str):
         now = time.time()
 
         if asleep:
@@ -53,6 +54,7 @@ class AlarmScheduler:
                     alert_type="ASLEEP_ALARM",
                     alarm_fn=self.alarm_service._alarma_fuerte,
                     payload={"timestamp": now, "reason": "ASLEEP"},
+                    trip_id=trip_id
                 )
                 self._last_alarm_time = now
             return
@@ -68,6 +70,7 @@ class AlarmScheduler:
                     alert_type=f"{level}_ALARM",
                     alarm_fn=alarm_fn,
                     payload={"timestamp": now, "level": level},
+                    trip_id=trip_id
                 )
             self._last_alarm_time = now
 
