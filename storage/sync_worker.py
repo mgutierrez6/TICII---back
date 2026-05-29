@@ -48,10 +48,11 @@ class SyncWorker(threading.Thread):
     def _build_payload(self, item):
         """Busca la entidad completa en la BDD y arma el payload."""
         config = load_device_config()
-        device_id = config.get("device_id", "unknown")
+        device_id = config.get("device_id")
 
         entity_type = item["entity_type"]
         entity_id   = item["entity_id"]
+        item["trip_id"] =  f"{config.get("device_id")}_{item['entity_id']}" 
 
         if entity_type == "E":
             entity = get_event_by_id(entity_id)
@@ -71,6 +72,14 @@ class SyncWorker(threading.Thread):
                 "device_id":   device_id,
                 "entity_type": "alert",
                 "data":        entity,
+            }
+        
+        elif entity_type == "T":
+            
+            return {
+                "device_id":   device_id,
+                "entity_type": "trip",
+                "data":        item,
             }
 
         else:

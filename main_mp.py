@@ -2,21 +2,27 @@ import os
 os.environ["QT_QPA_PLATFORM"] = "xcb"
 import cv2
 from services.input.camera_service import CameraService
-from vision.mediapipe_detector import Mediapipe_Detector
-from system_state import SystemState
-import time
-from config.config_loader import load_device_config
+from services.input.co2_service import CO2Service
+from services.input.gps_service import GPSService
 from services.input.button_service import ButtonService
+from services.output.alarm_scheduler import AlarmScheduler
+from services.display.display_service import DisplayService
+
+from vision.mediapipe_detector import Mediapipe_Detector
+from vision.fatigue_score_engine import FatigueScoreEngine
+
+#from storage.fatigue_logger import FatigueLogger
+from storage.services.outbox_service import handle_event, handle_new_trip, handle_trip
+from storage.services.trip_service import insert_trip, end_trip
+from storage.sync_worker import SyncWorker
 from storage.db import init_db
+
+from system_state import SystemState
+from config.config_loader import load_device_config
 from setup.qr_scanner import run_qr_setup
 from connectivity.connectivity_checker import ConnectivityChecker
-from vision.fatigue_score_engine import FatigueScoreEngine
-from services.output.alarm_scheduler import AlarmScheduler
-from storage.fatigue_logger import FatigueLogger
-from threading import Thread
-from storage.services.outbox_service import handle_event
-from storage.sync_worker import SyncWorker
-from services.input.co2_service import CO2Service
+
+import time
  
  
 def main():
@@ -27,6 +33,11 @@ def main():
    
     camera = CameraService(index=0, width=640, height=480)
     camera.start()
+
+    gps = GPSService()
+    gps.start()
+
+    display = DisplayService() # Esto seria lo d la pantalla
  
     connectivity = ConnectivityChecker()
     connectivity.start()
@@ -42,15 +53,67 @@ def main():
     "dormido": False,
     }
 
+    trip = {
+        "trip_id": None,
+        "start_time": None,
+        "end_time": None,
+        "start_lat": None,
+        "start_lon": None,
+        "end_lat": None,
+        "end_lon": None,
+        "speed_sum": 0,
+        "speed_samples": 0,
+        "max_speed": 0,
+    }
+
+    def clean_trip_data():
+        trip["trip_id"] = None
+        trip["start_time"] = None
+        trip["end_time"] = None
+        trip["start_lat"] = None
+        trip["start_lon"] = None
+        trip["end_lat"] = None
+        trip["end_lon"] = None
+        trip["speed_sum"] = 0
+        trip["speed_samples"] = 0
+        trip["max_speed"] = 0
+
     def on_short_press():
         if estado["deteccion_activa"]:
             estado["deteccion_activa"] = False
             estado["dormido"] = False 
             estado["score_engine"] = FatigueScoreEngine()
             alarm_scheduler.stop_alarms()
+
+            # trip
+            trip["start_time"] = time.time()
+            gps_data = gps.get_latest_data()
+            trip["trip_id"] = insert_trip(trip["start_time"], gps_data["lat"], gps_data["lon"])
+            handle_new_trip({
+                "start_time": trip["start_time"],
+                "start_lat": trip["start_lat"],
+                "start_lon": trip["start_lon"],
+                "trip_id": trip["trip_id"]
+            })
+
+            # preguntar usuario
+            display.start() # Esto seria lo d la pantalla tmb
             print("Detección detenida")
         else:
             estado["deteccion_activa"] = True
+            # trip
+            trip["end_time"] = time.time()
+            handle_trip({
+                "start_time": trip["start_time"],
+                "end_time": trip["end_time"],
+                "end_lat": trip["end_lat"],
+                "end_lon": trip["end_lon"],
+                "speed_sum": trip["speed_sum"],
+                "speed_samples": trip["speed_samples"],
+                "max_speed": trip["max_speed"],
+                "username": display.get_username()
+            })
+            clean_trip_data()
             print("Detección iniciada")
 
     button_service = ButtonService(
@@ -100,6 +163,15 @@ def main():
             # CO2 
             _, _, co2_level, co2_ready = co2_service.get_reading()
 
+            # GPS
+            gps_data = gps.get_latest_data()
+            if gps_data:
+                if trip["start_time"]:
+                    trip["speed_sum"] += gps_data["speed_kmh"]
+                    trip["speed_samples"] += 1
+                    if gps_data["speed_kmh"] > trip["max_speed"]:
+                        trip["max_speed"] = gps_data["speed_kmh"]
+
             # --- Score y eventos ---
             events = estado["score_engine"].update(yawn, eyes_closed, closed_frames, nod, co2_level, mouth_open)
             asleep = "ASLEEP_START" in events
@@ -110,12 +182,12 @@ def main():
                 estado["dormido"] = False
  
             # --- Alarmas ---
-            alarm_scheduler.check(estado["score_engine"].level, estado["dormido"])
+            alarm_scheduler.check(estado["score_engine"].level, estado["dormido"],trip["trip_id"])
  
             # --- Logging ---
             for event in events:
                 sev = "H" if "ASLEEP" in event else "M" if event in ("YAWN", "NOD") else "L"
-                handle_event("E", event, severity=sev, payload={"closed_frames": closed_frames} if event == "ASLEEP" else None)
+                handle_event("E", trip["trip_id"], event, severity=sev, payload={"closed_frames": closed_frames} if event == "ASLEEP" else None)
                 # fatigue_logger.log_event(event, {"closed_frames": closed_frames} if event == "ASLEEP" else None)
  
             # fatigue_logger.log_score_if_due(score_engine.score, score_engine.level)
