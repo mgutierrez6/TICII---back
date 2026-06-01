@@ -2,16 +2,17 @@ import json
 from storage.db import get_connection
 
 
-def insert_alert(type, created_at, trigger_context=None, status="A", gps_lat=None, gps_lon=None):
+def insert_alert(trip_id, type, created_at, trigger_context=None, status="A", gps_lat=None, gps_lon=None):
     conn = get_connection()
     try:
         cursor = conn.cursor()
         cursor.execute(
             """
-            INSERT INTO alerts (type, trigger_context_json, created_at, status, resolved_at, gps_lat, gps_lon, sync_status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO alerts (trip_id, type, trigger_context_json, created_at, status, resolved_at, gps_lat, gps_lon, sync_status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
+                trip_id,
                 type,
                 json.dumps(trigger_context) if trigger_context is not None else None,
                 created_at,

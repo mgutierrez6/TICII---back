@@ -71,7 +71,7 @@ def handle_new_trip(trip_data):
         start_lat=trip_data["start_lat"],
         start_lon=trip_data["start_lon"]
     )
-    enqueue(entity_type="T", entity_id=trip_data["trip_id"], created_at=now())
+    enqueue(entity_type="T", entity_id=trip_id, created_at=now())
     print(f"Trip '{trip_id}' encolado para sync")
     return trip_id
 

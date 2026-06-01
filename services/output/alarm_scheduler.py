@@ -31,7 +31,7 @@ class AlarmScheduler:
 
     def _fire_alarm(self, alert_type, alarm_fn, payload=None, trip_id=None):
         """Dispara la alarma física y loguea el evento. Sin bloqueo por alerta activa."""
-        handle_event("A", alert_type, payload=payload, trip_id=trip_id)
+        handle_event("A", trip_id, alert_type, payload)
         self.alarm_service.run_async(alarm_fn)
 
     def check_phone(self):

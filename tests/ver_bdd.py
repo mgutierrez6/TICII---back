@@ -20,15 +20,15 @@ conn = sqlite3.connect(DB_PATH)
 conn.row_factory = sqlite3.Row
 
 tabla("EVENTOS",
-    "SELECT event_id, type, severity, created_at FROM events ORDER BY event_id",
+    "SELECT * FROM events ORDER BY event_id",
     conn)
 
 tabla("ALERTAS",
-    "SELECT alert_id, type, status, created_at FROM alerts ORDER BY alert_id",
+    "SELECT * FROM alerts ORDER BY alert_id",
     conn)
 
 tabla("SYNC OUTBOX",
-    "SELECT outbox_id, entity_type, entity_id, status, attempt_count, last_error FROM sync_outbox ORDER BY outbox_id",
+    "SELECT * FROM sync_outbox ORDER BY outbox_id",
     conn)
     
 tabla("USERS",

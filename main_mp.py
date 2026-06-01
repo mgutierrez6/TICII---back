@@ -86,22 +86,6 @@ def main():
             alarm_scheduler.stop_alarms()
 
             # trip
-            trip["start_time"] = time.time()
-            gps_data = gps.get_latest_data()
-            trip["trip_id"] = insert_trip(trip["start_time"], gps_data["lat"], gps_data["lon"])
-            handle_new_trip({
-                "start_time": trip["start_time"],
-                "start_lat": trip["start_lat"],
-                "start_lon": trip["start_lon"],
-                "trip_id": trip["trip_id"]
-            })
-
-            # preguntar usuario
-            display.start() # Esto seria lo d la pantalla tmb
-            print("Detección detenida")
-        else:
-            estado["deteccion_activa"] = True
-            # trip
             trip["end_time"] = time.time()
             handle_trip({
                 "start_time": trip["start_time"],
@@ -111,9 +95,25 @@ def main():
                 "speed_sum": trip["speed_sum"],
                 "speed_samples": trip["speed_samples"],
                 "max_speed": trip["max_speed"],
-                "username": display.get_username()
+                "username": display.get_username(),
+                "trip_id": trip["trip_id"]
             })
             clean_trip_data()
+            print("Detección detenida")
+        else:
+            # trip
+            trip["start_time"] = time.time()
+            gps_data = gps.get_latest_data()
+            trip["trip_id"]=handle_new_trip({
+                "start_time": trip["start_time"],
+                "start_lat": trip["start_lat"],
+                "start_lon": trip["start_lon"]
+            })
+
+            # preguntar usuario
+            display.start() # Esto seria lo d la pantalla tmb
+            estado["deteccion_activa"] = True
+            
             print("Detección iniciada")
 
     button_service = ButtonService(

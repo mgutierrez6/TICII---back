@@ -52,7 +52,7 @@ class SyncWorker(threading.Thread):
 
         entity_type = item["entity_type"]
         entity_id   = item["entity_id"]
-        item["trip_id"] =  f"{config.get("device_id")}_{item['entity_id']}" 
+        item["trip_id"] =  f"{config.get('device_id')}"+"_"+f"{item['entity_id']}" 
 
         if entity_type == "E":
             entity = get_event_by_id(entity_id)

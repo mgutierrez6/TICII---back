@@ -1,16 +1,17 @@
 import json
 from storage.db import get_connection
  
-def insert_event(type, created_at, payload, severity, gps_lat, gps_lon):
+def insert_event(trip_id, type, created_at, payload, severity, gps_lat, gps_lon):
     conn = get_connection()
     try:
         cursor = conn.cursor()
         cursor.execute(
             """
-            INSERT INTO events (type, severity, created_at, payload_json, gps_lat, gps_lon, sync_status)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO events (trip_id, type, severity, created_at, payload_json, gps_lat, gps_lon, sync_status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
+                trip_id,
                 type,
                 severity or "L",      # default bajo si no se especifica
                 created_at,
