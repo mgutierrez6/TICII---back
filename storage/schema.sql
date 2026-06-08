@@ -64,7 +64,8 @@ CREATE TABLE IF NOT EXISTS trips (
     end_lat float,
     end_lon float,
     avg_speed float,
-    max_speed float
+    max_speed float,
+    vehicle_plate TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_outbox_status ON sync_outbox(status);

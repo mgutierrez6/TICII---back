@@ -1,4 +1,5 @@
 from storage.db import get_connection
+from config.config_loader import load_device_config
 
 
 def insert_trip(start_time, start_lat, start_lon):
@@ -21,15 +22,16 @@ def insert_trip(start_time, start_lat, start_lon):
     finally:
         conn.close()
 
-def end_trip(start_time, end_time, end_lat, end_lon, speed_sum, speed_samples, max_speed, username):
+def end_trip(trip_id, end_time, end_lat, end_lon, speed_sum, speed_samples, max_speed, username):
+    config = load_device_config()
     conn = get_connection()
     try:
         cursor = conn.cursor()
         cursor.execute(
             """
             UPDATE trips
-            SET end_time = ?, end_lat = ?, end_lon = ?, avg_speed = ?, max_speed = ?, status = 'D', username = ?
-            WHERE start_time = ?
+            SET end_time = ?, end_lat = ?, end_lon = ?, avg_speed = ?, max_speed = ?, status = 'D', username = ?, vehicle_plate = ?
+            WHERE trip_id = ?
             """,
             (
                 end_time,
@@ -37,8 +39,9 @@ def end_trip(start_time, end_time, end_lat, end_lon, speed_sum, speed_samples, m
                 end_lon,
                 speed_sum / speed_samples if speed_samples > 0 else 0,
                 max_speed,
-                start_time,
-                username
+                username,
+                config["vehicle_plate"],
+                trip_id
             ),
         )
         conn.commit()

@@ -5,6 +5,7 @@ from storage.db import get_connection
 def insert_alert(trip_id, type, created_at, trigger_context=None, status="A", gps_lat=None, gps_lon=None):
     conn = get_connection()
     try:
+        print(gps_lat)
         cursor = conn.cursor()
         cursor.execute(
             """

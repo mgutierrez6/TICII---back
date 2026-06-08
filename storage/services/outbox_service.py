@@ -25,7 +25,7 @@ def enqueue(entity_type, entity_id, created_at, status="P"):
         conn.close()
  
 # Funciones de suba de Eventos y Alertas
-def handle_event(e_or_a, trip_id, type, payload=None, severity=None, gps_lat=None, gps_lon=None):
+def handle_event(e_or_a, trip_id, type, severity=None, gps_lat=None, gps_lon=None, payload=None):
     config = load_device_config()
  
     if e_or_a == "A":
@@ -40,7 +40,7 @@ def handle_event(e_or_a, trip_id, type, payload=None, severity=None, gps_lat=Non
             created_at=now(),
             trigger_context=payload,
             gps_lat=gps_lat,
-            gps_lon=gps_lon,
+            gps_lon=gps_lon
         )
  
         enqueue(entity_type="A", entity_id=id, created_at=now())
@@ -56,7 +56,7 @@ def handle_event(e_or_a, trip_id, type, payload=None, severity=None, gps_lat=Non
             created_at=now(),
             payload=payload,
             gps_lat=gps_lat,
-            gps_lon=gps_lon,
+            gps_lon=gps_lon
         )
  
         enqueue(entity_type="E", entity_id=id, created_at=now())
@@ -79,7 +79,7 @@ def handle_new_trip(trip_data):
 
 def handle_trip(trip_data):
     end_trip(
-        start_time = trip_data["start_time"],
+        trip_id = trip_data["trip_id"],
         end_time = trip_data["end_time"],
         end_lat = trip_data["end_lat"],
         end_lon = trip_data["end_lon"],

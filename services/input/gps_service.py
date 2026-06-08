@@ -64,10 +64,10 @@ class GPSService:
 
     def get_latest_data(self):
         with self._lock:
-            if not self.has_new_data:
-                return None
+            # if not self.has_new_data:
+                # return None
 
-            self.has_new_data = False
+            # self.has_new_data = False
 
             return {
                 "lat": self.lat,
