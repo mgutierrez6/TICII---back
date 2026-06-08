@@ -1,4 +1,3 @@
-# services/input/co2_service.py
 import smbus2
 import time
 import threading
@@ -82,7 +81,7 @@ class CO2Service:
 
                 # Solo loguear evento si cambió el nivel
                 if level != self._last_level:
-                    handle_event("E", f"CO2_{level}", payload={
+                    handle_event("E", f"CO2_{level}", type="CO2", payload={
                         "co2_ppm":  co2,
                         "tvoc_ppb": tvoc,
                         "prev_level": self._last_level,

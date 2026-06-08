@@ -103,7 +103,13 @@ def main():
         else:
             # trip
             trip["start_time"] = time.time()
+            
             gps_data = gps.get_latest_data()
+
+            if gps_data:
+                trip["start_lat"] = gps_data["lat"]
+                trip["start_lon"] = gps_data["lon"]
+
             trip["trip_id"]=handle_new_trip({
                 "start_time": trip["start_time"],
                 "start_lat": trip["start_lat"],
@@ -164,13 +170,25 @@ def main():
             _, _, co2_level, co2_ready = co2_service.get_reading()
 
             # GPS
+            lat= None
+            lon = None
+            
             gps_data = gps.get_latest_data()
             if gps_data:
+                lat = gps_data["lat"]
+                lon = gps_data["lon"]
+                
+                trip["end_lat"] = lat
+                trip["end_lon"] = lon
+                
                 if trip["start_time"]:
-                    trip["speed_sum"] += gps_data["speed_kmh"]
+                    speed = gps_data["speed_kmh"] or 0
+                    
+                    trip["speed_sum"] += speed
                     trip["speed_samples"] += 1
-                    if gps_data["speed_kmh"] > trip["max_speed"]:
-                        trip["max_speed"] = gps_data["speed_kmh"]
+                    
+                    if speed > trip["max_speed"]:
+                        trip["max_speed"] = speed
 
             # --- Score y eventos ---
             events = estado["score_engine"].update(yawn, eyes_closed, closed_frames, nod, co2_level, mouth_open)
@@ -182,12 +200,12 @@ def main():
                 estado["dormido"] = False
  
             # --- Alarmas ---
-            alarm_scheduler.check(estado["score_engine"].level, estado["dormido"],trip["trip_id"])
+            alarm_scheduler.check(estado["score_engine"].level, estado["dormido"],trip["trip_id"], lat, lon)
  
             # --- Logging ---
             for event in events:
                 sev = "H" if "ASLEEP" in event else "M" if event in ("YAWN", "NOD") else "L"
-                handle_event("E", trip["trip_id"], event, severity=sev, payload={"closed_frames": closed_frames} if event == "ASLEEP" else None)
+                handle_event("E", trip["trip_id"], event, severity=sev, gps_lat=lat, gps_lon=lon, payload={"closed_frames": closed_frames} if event == "ASLEEP" else None)
                 # fatigue_logger.log_event(event, {"closed_frames": closed_frames} if event == "ASLEEP" else None)
  
             # fatigue_logger.log_score_if_due(score_engine.score, score_engine.level)

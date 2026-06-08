@@ -29,23 +29,25 @@ class AlarmScheduler:
             return self.alarm_service._alarma_fuerte
         return None
 
-    def _fire_alarm(self, alert_type, alarm_fn, payload=None, trip_id=None):
+    def _fire_alarm(self, alert_type, alarm_fn, gps_lat=None, gps_lon=None, payload=None, trip_id=None):
         """Dispara la alarma física y loguea el evento. Sin bloqueo por alerta activa."""
-        handle_event("A", trip_id, alert_type, payload)
+        handle_event("A", trip_id, alert_type, gps_lat, gps_lon, payload)
         self.alarm_service.run_async(alarm_fn)
 
-    def check_phone(self):
+    def check_phone(self, gps_lat=None, gps_lon=None):
         now = time.time()
         if now - self._last_phone_alarm_time >= PHONE_ALARM_INTERVAL:
             self._fire_alarm(
                 alert_type="PHONE_ALARM",
                 alarm_fn=self.alarm_service._alarma_media,
+                gps_lat=gps_lat, 
+                gps_lon=gps_lon,
                 payload={"timestamp": now, "reason": "PHONE_DETECTED"},
                 trip_id=trip_id
             )
             self._last_phone_alarm_time = now
 
-    def check(self, level: str, asleep: bool, trip_id: str):
+    def check(self, level: str, asleep: bool, trip_id: str, gps_lat=None, gps_lon=None):
         now = time.time()
 
         if asleep:
@@ -53,6 +55,8 @@ class AlarmScheduler:
                 self._fire_alarm(
                     alert_type="ASLEEP_ALARM",
                     alarm_fn=self.alarm_service._alarma_fuerte,
+                    gps_lat=gps_lat, 
+                    gps_lon=gps_lon,
                     payload={"timestamp": now, "reason": "ASLEEP"},
                     trip_id=trip_id
                 )
@@ -69,6 +73,8 @@ class AlarmScheduler:
                 self._fire_alarm(
                     alert_type=f"{level}_ALARM",
                     alarm_fn=alarm_fn,
+                    gps_lat=gps_lat, 
+                    gps_lon=gps_lon,
                     payload={"timestamp": now, "level": level},
                     trip_id=trip_id
                 )

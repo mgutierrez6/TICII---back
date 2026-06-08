@@ -39,6 +39,8 @@ def handle_event(e_or_a, trip_id, type, payload=None, severity=None, gps_lat=Non
             type=type,
             created_at=now(),
             trigger_context=payload,
+            gps_lat=gps_lat,
+            gps_lon=gps_lon,
         )
  
         enqueue(entity_type="A", entity_id=id, created_at=now())

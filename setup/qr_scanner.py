@@ -1,4 +1,3 @@
-#qr scanner.py
 import cv2
 from time import time, sleep
 import json
@@ -8,7 +7,6 @@ from config.config_loader import load_device_config, save_device_config
 from datetime import datetime
 from services.input.camera_service import CameraService
 from storage.db import get_connection
-
 
 def now():
     return datetime.utcnow().isoformat()
@@ -60,33 +58,27 @@ def qr_interpreter(payload):
     required_v = ["vehicle_plate"]
     required_u = ["username", "hotspot_ssid", "hotspot_password"]
 
-    for field in required_v:
-        if field not in data:
-            type = "u"
-            break
-    
-    if type == "u":
+    if "vehicle_plate" not in data:
+        type = "u"
         for field in required_u:
             if field not in data:
                 print(f"QR inválido (falta campo '{field}')")
                 return False
-
-    config = load_device_config()
-
-    if data["vehicle_plate"] is not None:
-        config["configured"] = True
-        config["vehicle_plate"] = data["vehicle_plate"]
-        config["installed_at"] = now()
-        save_device_config(config)
-        print(f"Config actualizada con patente {data['vehicle_plate']}")
-
-    else:
+                
         update_local_user(
             username=data["username"],
             hotspot_ssid=data["hotspot_ssid"],
             hotspot_password=data["hotspot_password"]
         )
 
+    config = load_device_config()
+
+    if type == "v":
+        config["configured"] = True
+        config["vehicle_plate"] = data["vehicle_plate"]
+        config["installed_at"] = now()
+        save_device_config(config)
+        
     print("Config y usuario local actualizados")
     return True
 
@@ -101,7 +93,7 @@ def update_local_user(username, hotspot_ssid, hotspot_password):
             FROM users
             WHERE username = ?
             """,
-            (username,)
+            (username)
         )
 
         existing_user = cur.fetchone()

@@ -45,3 +45,23 @@ def end_trip(start_time, end_time, end_lat, end_lon, speed_sum, speed_samples, m
     
     finally:
         conn.close()
+        
+def get_trip_by_id(trip_id):
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT * FROM trips
+            WHERE trip_id = ?
+            """,
+            (trip_id,),
+        )
+        row = cursor.fetchone()
+        if row is None:
+            return None
+
+        result = dict(row)
+        return result
+    finally:
+        conn.close()

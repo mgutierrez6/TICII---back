@@ -4,7 +4,7 @@ import os
 import threading
 from datetime import datetime, timezone
 
-SERIAL_PORT = "/dev/serial0"
+SERIAL_PORT ="/dev/ttyAMA0"
 BAUDRATE = 9600
 
 

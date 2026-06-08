@@ -8,6 +8,7 @@ from storage.services.outbox_service import (
 )
 from storage.services.event_service import get_event_by_id
 from storage.services.alert_service import get_alert_by_id
+from storage.services.trip_service import get_trip_by_id
 
 
 class SyncWorker(threading.Thread):
@@ -52,7 +53,6 @@ class SyncWorker(threading.Thread):
 
         entity_type = item["entity_type"]
         entity_id   = item["entity_id"]
-        item["trip_id"] =  f"{config.get('device_id')}"+"_"+f"{item['entity_id']}" 
 
         if entity_type == "E":
             entity = get_event_by_id(entity_id)
@@ -75,11 +75,11 @@ class SyncWorker(threading.Thread):
             }
         
         elif entity_type == "T":
-            
+            entity = get_trip_by_id(entity_id)
             return {
                 "device_id":   device_id,
                 "entity_type": "trip",
-                "data":        item,
+                "data":        entity,
             }
 
         else:
