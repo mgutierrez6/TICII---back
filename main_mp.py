@@ -79,48 +79,51 @@ def main():
         trip["max_speed"] = 0
 
     def on_short_press():
-        if estado["deteccion_activa"]:
-            estado["deteccion_activa"] = False
-            estado["dormido"] = False 
-            estado["score_engine"] = FatigueScoreEngine()
-            alarm_scheduler.stop_alarms()
+        try:
+            if estado["deteccion_activa"]:
+                estado["deteccion_activa"] = False
+                estado["dormido"] = False 
+                estado["score_engine"] = FatigueScoreEngine()
+                alarm_scheduler.stop_alarms()
 
-            # trip
-            trip["end_time"] = time.time()
-            handle_trip({
-                "start_time": trip["start_time"],
-                "end_time": trip["end_time"],
-                "end_lat": trip["end_lat"],
-                "end_lon": trip["end_lon"],
-                "speed_sum": trip["speed_sum"],
-                "speed_samples": trip["speed_samples"],
-                "max_speed": trip["max_speed"],
-                "username": display.get_username(),
-                "trip_id": trip["trip_id"]
-            })
-            clean_trip_data()
-            print("Detección detenida")
-        else:
-            # trip
-            trip["start_time"] = time.time()
-            
-            gps_data = gps.get_latest_data()
+                # trip
+                trip["end_time"] = time.time()
+                handle_trip({
+                    "start_time": trip["start_time"],
+                    "end_time": trip["end_time"],
+                    "end_lat": trip["end_lat"],
+                    "end_lon": trip["end_lon"],
+                    "speed_sum": trip["speed_sum"],
+                    "speed_samples": trip["speed_samples"],
+                    "max_speed": trip["max_speed"],
+                    "username": display.get_username(),
+                    "trip_id": trip["trip_id"]
+                })
+                clean_trip_data()
+                
+                display.stop()
+                print("Detección detenida")
+            else:
+                # trip
+                trip["start_time"] = time.time()
+                display.start()
+                
+                gps_data = gps.get_latest_data()
+                if gps_data:
+                    trip["start_lat"] = gps_data["lat"]
+                    trip["start_lon"] = gps_data["lon"]
+                trip["trip_id"] = handle_new_trip({
+                    "start_time": trip["start_time"],
+                    "start_lat": trip["start_lat"],
+                    "start_lon": trip["start_lon"]
+                })
 
-            if gps_data:
-                trip["start_lat"] = gps_data["lat"]
-                trip["start_lon"] = gps_data["lon"]
-
-            trip["trip_id"]=handle_new_trip({
-                "start_time": trip["start_time"],
-                "start_lat": trip["start_lat"],
-                "start_lon": trip["start_lon"]
-            })
-
-            # preguntar usuario
-            display.start() # Esto seria lo d la pantalla tmb
-            estado["deteccion_activa"] = True
-            
-            print("Detección iniciada")
+                estado["deteccion_activa"] = True
+                print("Detección iniciada")
+        except Exception as e:
+            import traceback
+            print(f"[on_short_press] ERROR: {e}")
+            traceback.print_exc()
 
     button_service = ButtonService(
         pin=18,
@@ -190,7 +193,7 @@ def main():
                     if speed > trip["max_speed"]:
                         trip["max_speed"] = speed
 
-            # --- Score y eventos ---
+            # Score y eventos
             events = estado["score_engine"].update(yawn, eyes_closed, closed_frames, nod, co2_level, mouth_open)
             asleep = "ASLEEP_START" in events
            
@@ -199,10 +202,17 @@ def main():
             elif "ASLEEP_END" in events:
                 estado["dormido"] = False
  
-            # --- Alarmas ---
+            # Alarmas
             alarm_scheduler.check(estado["score_engine"].level, estado["dormido"],trip["trip_id"], lat, lon)
  
-            # --- Logging ---
+            # Display
+            display.update(
+            alert_level=estado["score_engine"].level,
+            score=int(estado["score_engine"].score),
+            status="Dormido!" if estado["dormido"] else estado["score_engine"].level
+            )
+ 
+            # Logging
             for event in events:
                 sev = "H" if "ASLEEP" in event else "M" if event in ("YAWN", "NOD") else "L"
                 handle_event("E", trip["trip_id"], event, severity=sev, gps_lat=lat, gps_lon=lon, payload={"closed_frames": closed_frames} if event == "ASLEEP" else None)
@@ -210,7 +220,7 @@ def main():
  
             # fatigue_logger.log_score_if_due(score_engine.score, score_engine.level)
            
-            # --- Debug visual ---
+            # Debug visual
             if yawn:
                 cv2.putText(frame, "YAWN", (30, 30),
                             cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
