@@ -13,7 +13,6 @@ from vision.fatigue_score_engine import FatigueScoreEngine
 
 #from storage.fatigue_logger import FatigueLogger
 from storage.services.outbox_service import handle_event, handle_new_trip, handle_trip
-from storage.services.trip_service import insert_trip, end_trip
 from storage.sync_worker import SyncWorker
 from storage.db import init_db
 
@@ -167,7 +166,7 @@ def main():
                     break
                 continue
  
-            frame, yawn, eyes_closed, closed_frames, nod, nod_count, mouth_open, phone_detected, looking_away = detector.detect(frame)
+            frame, yawn, eyes_closed, closed_frames, nod, nod_count, mouth_open, phone_detected = detector.detect(frame) # sacamos looking_away por ahora
  
             # CO2 
             _, _, co2_level, co2_ready = co2_service.get_reading()
@@ -231,9 +230,9 @@ def main():
                 cv2.putText(frame, "DORMIDO", (30, 110),
                             cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
  
-            if looking_away:
-                cv2.putText(frame, "DISTRACTED", (30, 350),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 165, 255), 2) 
+            # if looking_away:
+            #     cv2.putText(frame, "DISTRACTED", (30, 350),
+            #                 cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 165, 255), 2) 
  
             if phone_detected:
                 cv2.putText(frame, "TELEFONO", (30, 270),
