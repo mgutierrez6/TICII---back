@@ -45,6 +45,9 @@ def main():
     system_state = SystemState()
     alarm_scheduler = AlarmScheduler()
     # fatigue_logger = FatigueLogger()
+    
+    co2_service = CO2Service()
+    co2_service.start(gps)
  
     estado = {
     "deteccion_activa": False,
@@ -99,7 +102,7 @@ def main():
                     "trip_id": trip["trip_id"]
                 })
                 clean_trip_data()
-                
+                co2_service.clean_trip_id()
                 display.stop()
                 print("Detección detenida")
             else:
@@ -116,7 +119,7 @@ def main():
                     "start_lat": trip["start_lat"],
                     "start_lon": trip["start_lon"]
                 })
-
+                co2_service.set_trip_id(trip["trip_id"])
                 estado["deteccion_activa"] = True
                 print("Detección iniciada")
         except Exception as e:
@@ -130,9 +133,6 @@ def main():
         on_short_press=on_short_press,
     )
 
-    co2_service = CO2Service()
-    co2_service.start()
- 
     config = load_device_config()
     print("Config actual:", config)
     print("Presioná 'q' para salir")
@@ -238,7 +238,7 @@ def main():
                 cv2.putText(frame, "TELEFONO", (30, 270),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 165, 255), 2)
                 # fatigue_logger.log_event("PHONE_DETECTED")
-                alarm_scheduler.check_phone()
+                alarm_scheduler.check_phone(lat, lon, trip["trip_id"])
  
             cv2.putText(frame, f"Closed frames: {closed_frames}", (30, 150),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)

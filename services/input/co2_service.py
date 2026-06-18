@@ -21,6 +21,8 @@ class CO2Service:
         self._thread = None
         self._warmed_up = False
         self._start_time = None
+        self._trip_id = None
+        self._gps_service = None
 
         # Último estado para no spamear eventos repetidos
         self._last_level = "NORMAL"
@@ -50,6 +52,26 @@ class CO2Service:
             if lo <= co2 < hi:
                 return level
         return "CRITICO"
+    
+    def get_trip_id(self):
+        with self._lock:
+            return self._trip_id
+
+    def set_trip_id(self, trip_id):
+        with self._lock:
+            self._trip_id = trip_id
+
+    def clean_trip_id(self):
+        self.set_trip_id(None)
+
+    def get_severity(self, level):
+        if level == "NORMAL":
+            return "L"
+        elif level == "ATENCION":
+            return "M"
+        elif level == "FATIGADO":
+            return "M"
+        return "H"
 
     def _loop(self):
         self._init_sensor()
@@ -81,7 +103,13 @@ class CO2Service:
 
                 # Solo loguear evento si cambió el nivel
                 if level != self._last_level:
-                    handle_event("E", f"CO2_{level}", type="CO2", payload={
+                    #def handle_event(e_or_a, trip_id, type, severity=None, gps_lat=None, gps_lon=None, payload=None):
+                    trip_id = self.get_trip_id()
+                    gps_data = self._gps_service.get_latest_data() if self._gps_service else None
+                    lat = gps_data["lat"] if gps_data else None
+                    lon = gps_data["lon"] if gps_data else None
+                    sev = self.get_severity(level)
+                    handle_event("E", trip_id, type=f"CO2_{level}", severity=sev, gps_lat=lat, gps_lon=lon, payload={
                         "co2_ppm":  co2,
                         "tvoc_ppb": tvoc,
                         "prev_level": self._last_level,
@@ -93,7 +121,8 @@ class CO2Service:
 
             time.sleep(self.poll_interval)
 
-    def start(self):
+    def start(self, gps_service = None):
+        self._gps_service = gps_service
         self._thread = threading.Thread(target=self._loop, daemon=True)
         self._thread.start()
 

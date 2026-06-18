@@ -93,7 +93,7 @@ def update_local_user(username, hotspot_ssid, hotspot_password):
             FROM users
             WHERE username = ?
             """,
-            (username)
+            (username,)
         )
 
         existing_user = cur.fetchone()

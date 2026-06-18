@@ -159,7 +159,7 @@ class DisplayService:
         self._dashboard_thread = None
         self._dashboard_running = False
         self._dashboard_state = {
-            "alert_level": "LOW",
+            "alert_level": "NORMAL",
             "score":       0,
             "status":      "Monitoreando...",
         }
@@ -369,7 +369,7 @@ class DisplayService:
         draw.text((14, 36), "Grupo 4  ·  Fatigue Detection",
                   fill=LILAC_L, font=f["label"])
 
-        dot = GREEN if alert_level=="LOW" else (YELLOW if alert_level=="MEDIUM" else RED)
+        dot = GREEN if alert_level=="NORMAL" else (YELLOW if alert_level=="ATENCION" else RED)
         rr(draw, (370, 12, 468, 32), 8, (40,35,75), border=LILAC, border_width=1)
         draw.ellipse([378, 19, 386, 27], fill=dot)
         draw.text((390, 18), "LIVE", fill=LILAC_L, font=f["label"])
@@ -384,9 +384,9 @@ class DisplayService:
         draw.text((246, 82), time.strftime("%H:%M:%S"), fill=WHITE, font=f["med"])
 
         # Alert
-        if alert_level == "LOW":
+        if alert_level == "NORMAL":
             ac, abg = GREEN, GREEN_BG
-        elif alert_level == "MEDIUM":
+        elif alert_level == "ATENCION":
             ac, abg = YELLOW, YELLOW_BG
         else:
             ac, abg = RED, RED_BG

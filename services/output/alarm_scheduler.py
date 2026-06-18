@@ -35,7 +35,7 @@ class AlarmScheduler:
         handle_event("A", trip_id, alert_type, gps_lat=gps_lat, gps_lon=gps_lon, payload=payload)
         self.alarm_service.run_async(alarm_fn)
 
-    def check_phone(self, gps_lat=None, gps_lon=None):
+    def check_phone(self, gps_lat=None, gps_lon=None, trip_id=None):
         now = time.time()
         if now - self._last_phone_alarm_time >= PHONE_ALARM_INTERVAL:
             self._fire_alarm(
