@@ -2,6 +2,7 @@ import smbus2
 import time
 import threading
 from storage.services.outbox_service import handle_event
+from services.output.blue_led import BlueLed
 
 CO2_LEVELS = {
     "NORMAL":   (0,    1000),
@@ -23,6 +24,7 @@ class CO2Service:
         self._start_time = None
         self._trip_id = None
         self._gps_service = None
+        self._led = BlueLed()
 
         # Último estado para no spamear eventos repetidos
         self._last_level = "NORMAL"
@@ -117,6 +119,8 @@ class CO2Service:
                     })
                     self._last_level = level
 
+                    self._led.hacer(level)               
+                    
             except Exception as e:
                 print(f"[CO2] Error: {e}")
 
@@ -129,6 +133,7 @@ class CO2Service:
 
     def stop(self):
         self._stop.set()
+        self._led.stop()
 
     def get_reading(self):
         with self._lock:
