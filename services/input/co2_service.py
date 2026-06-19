@@ -109,6 +109,7 @@ class CO2Service:
                     lat = gps_data["lat"] if gps_data else None
                     lon = gps_data["lon"] if gps_data else None
                     sev = self.get_severity(level)
+                    print("TRIPID", trip_id)
                     handle_event("E", trip_id, type=f"CO2_{level}", severity=sev, gps_lat=lat, gps_lon=lon, payload={
                         "co2_ppm":  co2,
                         "tvoc_ppb": tvoc,

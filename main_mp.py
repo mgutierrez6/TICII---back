@@ -54,6 +54,8 @@ def main():
     "score_engine": FatigueScoreEngine(),
     "dormido": False,
     }
+    
+    frame_cerr=0
 
     trip = {
         "trip_id": None,
@@ -165,11 +167,11 @@ def main():
                 if cv2.waitKey(1) & 0xFF == ord('q'):
                     break
                 continue
+             
+            # CO2 
+            co2_ppm, _, co2_level, co2_ready = co2_service.get_reading()
  
             frame, yawn, eyes_closed, closed_frames, nod, nod_count, mouth_open, phone_detected = detector.detect(frame) # sacamos looking_away por ahora
- 
-            # CO2 
-            _, _, co2_level, co2_ready = co2_service.get_reading()
 
             # GPS
             lat= None
@@ -198,8 +200,12 @@ def main():
            
             if "ASLEEP_START" in events:
                 estado["dormido"] = True
+                frame_cerr = closed_frames          # arranca el pico en el momento del START
             elif "ASLEEP_END" in events:
                 estado["dormido"] = False
+
+            if estado["dormido"]:
+                frame_cerr = max(frame_cerr, closed_frames)   # solo crece, nunca baja
  
             # Alarmas
             alarm_scheduler.check(estado["score_engine"].level, estado["dormido"],trip["trip_id"], lat, lon)
@@ -213,8 +219,21 @@ def main():
  
             # Logging
             for event in events:
-                sev = "H" if "ASLEEP" in event else "M" if event in ("YAWN", "NOD") else "L"
-                handle_event("E", trip["trip_id"], event, severity=sev, gps_lat=lat, gps_lon=lon, payload={"closed_frames": closed_frames} if event == "ASLEEP" else None)
+                sev = "H" if "ASLEEP" in event else "M" if event in ("YAWN", "NOD") else "L"                
+                
+                paylo = {
+                    # "event": event, ya lo guarda en event al meter en el handle
+                    "co2_ppm": co2_ppm,
+                    "co2_level": co2_level,
+                    "co2_ready": co2_ready,
+                    "fatigue_score": round(estado["score_engine"].score, 1),
+                    "fatigue_level": estado["score_engine"].level
+                }
+
+                if event == "ASLEEP_END":
+                    paylo["closed_frames"] = frame_cerr
+                
+                handle_event("E", trip["trip_id"], event, severity=sev, gps_lat=lat, gps_lon=lon, payload=paylo)
                 # fatigue_logger.log_event(event, {"closed_frames": closed_frames} if event == "ASLEEP" else None)
  
             # fatigue_logger.log_score_if_due(score_engine.score, score_engine.level)
@@ -247,7 +266,6 @@ def main():
             cv2.putText(frame, f"Score: {estado['score_engine'].score:.0f} [{estado['score_engine'].level}]",
                         (30, 230), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
  
-            co2_ppm, _, co2_level, co2_ready = co2_service.get_reading()
             co2_text = f"CO2: {co2_ppm}ppm [{co2_level}]" if co2_ready else "CO2: calentando..."
             color = (0,255,0) if co2_level == "NORMAL" else (0,165,255) if co2_level == "ATENCION" else (0,0,255)
             cv2.putText(frame, co2_text, (30, 310), cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
