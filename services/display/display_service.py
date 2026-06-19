@@ -5,9 +5,32 @@ import struct
 import time
 
 from storage.services.user_service import get_all_users
+import glob
 
-FB_PATH    = "/dev/fb1"
-TOUCH_DEV  = "/dev/input/event9"
+def _find_spi_framebuffer():
+    for fb in sorted(glob.glob("/sys/class/graphics/fb*/name")):
+        with open(fb) as f:
+            if "ili9486" in f.read():
+                return fb.replace("/name", "").replace("/sys/class/graphics", "/dev")
+    return "/dev/fb0"  # fallback
+
+FB_PATH = _find_spi_framebuffer()
+
+def _find_touch_device():
+    for dev_dir in sorted(glob.glob("/sys/class/input/event*")):
+        name_path = dev_dir + "/device/name"
+        try:
+            with open(name_path) as f:
+                name = f.read().strip()
+            if "ads7846" in name.lower() or "touch" in name.lower():
+                event_num = dev_dir.split("event")[-1]
+                return f"/dev/input/event{event_num}"
+        except FileNotFoundError:
+            continue
+    return "/dev/input/event9"  # fallback
+
+TOUCH_DEV = _find_touch_device()
+
 WIDTH, HEIGHT = 480, 320
 
 # Calibración touch — ajustar si los taps no registran bien
