@@ -5,8 +5,8 @@ from storage.services.outbox_service import handle_event
 ALARM_INTERVALS = {
     "NORMAL":       None,
     "ATENCION":     240,
-    "FATIGADO":     120,
-    "MUY_FATIGADO": 60,
+    "RIESGO":     120,
+    "SEVERO":       60,
     "CRITICO":      10,
 }
 
@@ -21,10 +21,10 @@ class AlarmScheduler:
     def _get_alarm_function(self, level):
         if level == "ATENCION":
             return self.alarm_service._alarma_leve
-        if level == "FATIGADO":
+        if level == "RIESGO":
             return self.alarm_service._alarma_media
-        if level == "MUY_FATIGADO":
-            return self.alarm_service._alarma_media
+        if level == "SEVERO":
+            return self.alarm_service._alarma_fuerte
         if level == "CRITICO":
             return self.alarm_service._alarma_fuerte
         return None

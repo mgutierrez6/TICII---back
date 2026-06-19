@@ -5,8 +5,8 @@ from storage.services.outbox_service import handle_event
 
 CO2_LEVELS = {
     "NORMAL":   (0,    1000),
-    "ATENCION": (1000, 1500),
-    "FATIGADO": (1500, 2500),
+    "MODERADO": (1000, 1500),
+    "ALTO": (1500, 2500),
     "CRITICO":  (2500, float("inf")),
 }
 
@@ -67,9 +67,9 @@ class CO2Service:
     def get_severity(self, level):
         if level == "NORMAL":
             return "L"
-        elif level == "ATENCION":
+        elif level == "MODERADO":
             return "M"
-        elif level == "FATIGADO":
+        elif level == "ALTO":
             return "M"
         return "H"
 

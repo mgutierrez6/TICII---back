@@ -158,6 +158,7 @@ class DisplayService:
         self._lock        = threading.Lock()
         self._dashboard_thread = None
         self._dashboard_running = False
+        self._busy = False 
         self._dashboard_state = {
             "alert_level": "NORMAL",
             "score":       0,
@@ -172,6 +173,7 @@ class DisplayService:
         """Muestra selección de usuario. Si no hay, espera hasta que se registre uno."""
         # Resetear estado anterior
         self._username = None
+        self._busy = True 
         self._dashboard_running = False
         if self._dashboard_thread and self._dashboard_thread.is_alive():
             self._dashboard_thread.join(timeout=2)
@@ -182,6 +184,7 @@ class DisplayService:
             if users:
                 self._username = self._user_selection_screen(users)
                 print("usuario:",self._username)
+                self._busy = False 
                 return
             self._show_no_users()
             time.sleep(3)
@@ -191,6 +194,8 @@ class DisplayService:
 
     def update(self, alert_level, score, status):
         """Llamar desde el loop principal para actualizar el dashboard."""
+        if self._busy:
+            return 
         with self._lock:
             self._dashboard_state["alert_level"] = alert_level
             self._dashboard_state["score"]       = score
@@ -209,6 +214,97 @@ class DisplayService:
         # Limpiar pantalla
         img = Image.new("RGB", (WIDTH, HEIGHT), BG)
         write_fb(img)
+
+    def pause_dashboard(self):
+        """Frena el hilo del dashboard SIN limpiar usuario/trip.
+        Usar antes de mostrar pantallas propias (ej: QR setup) para
+        que no compitan escribiendo al framebuffer al mismo tiempo."""
+        self._busy = True 
+        self._dashboard_running = False
+        if self._dashboard_thread and self._dashboard_thread.is_alive():
+            self._dashboard_thread.join(timeout=2)
+        self._dashboard_thread = None
+
+    def resume_dashboard(self):
+        self._busy = False  
+
+    # ─────────────────────────────────────────────
+    #  PANTALLAS DE FEEDBACK (QR setup, etc.)
+    # ─────────────────────────────────────────────
+
+    def show_feedback_screen(self, title, message, color=LILAC, sub=None):
+        """Pantalla genérica de feedback de un paso: título + color + mensaje.
+        Usada para todo el flujo de QR (buscando, detectado, error, ok)."""
+        img  = Image.new("RGB", (WIDTH, HEIGHT), BG)
+        draw = ImageDraw.Draw(img)
+        f    = self._fonts
+
+        rr(draw, (0, 0, WIDTH, 52), 0, HEADER)
+        draw.rectangle([0, 0, WIDTH, 3], fill=color)
+        draw.text((14, 14), "Configuración", fill=WHITE, font=f["med"])
+
+        cx, cy = WIDTH // 2, HEIGHT // 2
+
+        # Tarjeta central
+        rr(draw, (30, 80, WIDTH - 30, HEIGHT - 30), 14, CARD_BG,
+           border=color, border_width=2)
+
+        draw.text((cx - len(title) * 6, cy - 50), title, fill=color, font=f["title"])
+
+        # Wrap simple del mensaje en hasta 2 líneas
+        lines = self._wrap_text(message, max_chars=34)
+        y = cy - 5
+        for line in lines[:3]:
+            draw.text((cx - len(line) * 4, y), line, fill=WHITE, font=f["small"])
+            y += 20
+
+        if sub:
+            draw.text((cx - len(sub) * 3, HEIGHT - 50), sub, fill=GRAY, font=f["label"])
+
+        write_fb(img)
+
+    def _wrap_text(self, text, max_chars=34):
+        words = text.split(" ")
+        lines, current = [], ""
+        for w in words:
+            if len(current) + len(w) + 1 <= max_chars:
+                current = (current + " " + w).strip()
+            else:
+                lines.append(current)
+                current = w
+        if current:
+            lines.append(current)
+        return lines
+
+    def show_qr_searching(self, remaining=None):
+        sub = f"{remaining}s restantes" if remaining is not None else None
+        self.show_feedback_screen(
+            "Buscá el QR",
+            "Acercá el código QR a la cámara",
+            color=LILAC,
+            sub=sub
+        )
+
+    def show_qr_detected(self):
+        self.show_feedback_screen(
+            "QR detectado",
+            "Procesando información...",
+            color=YELLOW
+        )
+
+    def show_qr_success(self, message):
+        self.show_feedback_screen(
+            "¡Listo!",
+            message,
+            color=GREEN
+        )
+
+    def show_qr_error(self, message):
+        self.show_feedback_screen(
+            "QR inválido",
+            message,
+            color=RED
+        )
 
     # ─────────────────────────────────────────────
     #  SELECCIÓN DE USUARIOS
