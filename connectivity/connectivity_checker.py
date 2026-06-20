@@ -5,6 +5,7 @@ import unicodedata
 # from services.output.light_service import LightService 
 
 from config.config_loader import load_device_config
+from storage.services.user_service import get_all_networks, get_users
 
 
 class ConnectivityChecker:
@@ -32,33 +33,33 @@ class ConnectivityChecker:
     
     def _loop(self):
         while self.running:
-            config = load_device_config()
+            config = get_all_networks()
+            for ssid, password in config: 
+                ssid = self.normalize_text(ssid)
+                password = self.normalize_text(password)
 
-            ssid = self.normalize_text(config.get("hotspot_ssid"))
-            password = self.normalize_text(config.get("hotspot_password"))
+                if not ssid or not password:
+                    # self.light_service.single_on("red")
+                    print("No hay WiFi configurado todavía")
+                    time.sleep(self.scan_interval)
+                    continue
 
-            if not ssid or not password:
-                # self.light_service.single_on("red")
-                print("No hay WiFi configurado todavía")
-                time.sleep(self.scan_interval)
-                continue
-
-            # ya estoy conectado a ESA red y con internet
-            if self._connected_to_target(ssid) and self._has_internet():
-                # self.light_service.single_on("green")
-                time.sleep(self.scan_interval)
-                continue
-
-            if self._wifi_in_range(ssid):
+                if self._wifi_in_range(ssid):
                 # self.light_service.single_on("yellow",True)
-                
-                print(f"Red {ssid} detectada. Intentando conectar...")
-                self._connect_wifi(ssid, password)
+                    print(f"Red {ssid} detectada. Intentando conectar...")
+                    self._connect_wifi(ssid, password)
 
                 if self._wait_until_connected(ssid):
                     print("Conectado!!")
                 else:
                     print("Falló la conexión (contraseña o señal)")
+
+            # ya estoy conectado 
+            if self._has_internet():
+                # self.light_service.single_on("green")
+                time.sleep(self.scan_interval)
+                continue
+
             else:
                 # self.light_service.single_on("yellow")
                 print(f"Red {ssid} no está en rango")

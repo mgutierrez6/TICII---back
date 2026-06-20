@@ -27,6 +27,19 @@ def get_all_users():
     finally:
         conn.close()
 
+def get_all_networks():
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT hotspot_ssid, hotspot_password FROM users
+            """
+        )
+        return cursor.fetchall()
+    finally:
+        conn.close()
+
 def add_user(username, hotspot_ssid, hotspot_password):
     conn = get_connection()
     try:
