@@ -5,7 +5,7 @@ import unicodedata
 # from services.output.light_service import LightService 
 
 from config.config_loader import load_device_config
-from storage.services.user_service import get_all_networks, get_users
+from storage.services.user_service import get_all_networks
 
 
 class ConnectivityChecker:
