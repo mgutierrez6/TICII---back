@@ -33,36 +33,29 @@ class ConnectivityChecker:
     
     def _loop(self):
         while self.running:
+            if self._has_internet():
+                time.sleep(self.scan_interval)
+                continue
+
             config = get_all_networks()
-            for ssid, password in config: 
+            for ssid, password in config:
                 ssid = self.normalize_text(ssid)
                 password = self.normalize_text(password)
 
                 if not ssid or not password:
-                    # self.light_service.single_on("red")
                     print("No hay WiFi configurado todavía")
-                    time.sleep(self.scan_interval)
                     continue
 
                 if self._wifi_in_range(ssid):
-                # self.light_service.single_on("yellow",True)
                     print(f"Red {ssid} detectada. Intentando conectar...")
                     self._connect_wifi(ssid, password)
-
-                if self._wait_until_connected(ssid):
-                    print("Conectado!!")
+                    if self._wait_until_connected(ssid):
+                        print("Conectado!")
+                        break
+                    else:
+                        print("Falló la conexión (contraseña o señal)")
                 else:
-                    print("Falló la conexión (contraseña o señal)")
-
-            # ya estoy conectado 
-            if self._has_internet():
-                # self.light_service.single_on("green")
-                time.sleep(self.scan_interval)
-                continue
-
-            else:
-                # self.light_service.single_on("yellow")
-                print(f"Red {ssid} no está en rango")
+                    print(f"Red {ssid} no está en rango")
 
             time.sleep(self.scan_interval)
 
