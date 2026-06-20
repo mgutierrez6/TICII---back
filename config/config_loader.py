@@ -18,8 +18,8 @@ def save_device_config(config):
         "configured": config.get("configured"),
         "installed_at": config.get("installed_at"),
     }
-
-    response = requests.post(config.get("aws_api_url"), json=payload, timeout=5)
+    print("[CONFIG] Enviando config a AWS:", payload)
+    response = requests.post(config.get("aws_api2"), json=payload, timeout=5)
 
     if response.status_code not in [200, 201]:
         print("[CONFIG] Error enviando config a AWS:", response.status_code, response.text)
