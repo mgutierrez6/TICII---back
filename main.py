@@ -153,6 +153,7 @@ def main():
                 display.resume_dashboard()
                 
                 system_state.finish_configuration()
+                time.sleep(0.5)
                 continue
 
             if not estado["deteccion_activa"]:
@@ -168,6 +169,10 @@ def main():
             co2_ppm, _, co2_level, co2_ready = co2_service.get_reading()
  
             frame, yawn, eyes_closed, closed_frames, nod, nod_count, mouth_open, phone_detected = detector.detect(frame) # sacamos looking_away por ahora
+            
+            # CELU
+            if phone_detected:
+                alarm_scheduler.check_phone(lat, lon, trip["trip_id"]) 
 
             # GPS
             lat= None

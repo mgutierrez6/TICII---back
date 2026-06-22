@@ -27,8 +27,8 @@ class FatigueScoreEngine:
 			"nod":         False,
 			"eyes_closed": False,
 		}
-		self._yawn_cooldown = 0
-		self.YAWN_COOLDOWN_FRAMES = 30 
+		self._yawn_cooldown_until = 0.0
+		self.YAWN_COOLDOWN_SECONDS = 1.0
 		
 	def _co2_factor(self, co2_level):
 		return {
@@ -54,13 +54,12 @@ class FatigueScoreEngine:
 			events.append("ASLEEP_END")
 		self._asleep = currently_asleep
 
-		if self._yawn_cooldown > 0:
-			self._yawn_cooldown -= 1
+		now = time.time()
 		
-		if yawn and not self._last_signals["yawn"] and self._yawn_cooldown == 0:
+		if yawn and not self._last_signals["yawn"] and now >= self._yawn_cooldown_until:
 			events.append("YAWN")
 			self._add_score("yawn", co2_level)
-			self._yawn_cooldown = self.YAWN_COOLDOWN_FRAMES
+			self._yawn_cooldown_until = now + self.YAWN_COOLDOWN_SECONDS
 			any_signal = True
 
 		if nod and not self._last_signals["nod"]:

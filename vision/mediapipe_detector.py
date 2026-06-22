@@ -126,7 +126,7 @@ class Mediapipe_Detector:
 			top_lip = face[13]
 			bottom_lip = face[14]
 			mouth_ratio = abs(top_lip.y - bottom_lip.y)
-			YAWN_THRESHOLD = 0.06
+			YAWN_THRESHOLD = 0.09
 
 			if mouth_ratio > YAWN_THRESHOLD:
 				self.yawn_frames += 1

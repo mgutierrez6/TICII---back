@@ -3,22 +3,27 @@ import time
 from threading import Thread
 
 class LightService:
-	def __init__(self, green=27, yellow=22, red=23):
+	def __init__(self, green=27, red=23):
 		self.chip = lgpio.gpiochip_open(0)
 		
 		self.pins = {
 			"green": green,
-			"yellow": yellow,
+			#"yellow": yellow,
 			"red": red
 		}
 
 		for pin in self.pins.values():
+			try:
+				lgpio.gpio_free(self.chip, pin)
+			except:
+				pass
+
 			lgpio.gpio_claim_output(self.chip, pin)
 			lgpio.gpio_write(self.chip, pin, 0)
 
 		self._strobe_flags = {
 			"green": False,
-			"yellow": False,
+			#"yellow": False,
 			"red": False
 		}
 
@@ -69,19 +74,19 @@ class LightService:
 	def green_strobe_on(self, interval=0.3):
 		self._start_strobe("green", interval)
 
-	# ------------------------
-	# YELLOW
-	# ------------------------
-	def yellow_on(self):
-		self._stop_strobe("yellow")
-		self._set("yellow", 1)
+	## ------------------------
+	## YELLOW
+	## ------------------------
+	#def yellow_on(self):
+	#	self._stop_strobe("yellow")
+	#	self._set("yellow", 1)
 
-	def yellow_off(self):
-		self._stop_strobe("yellow")
-		self._set("yellow", 0)
+	#def yellow_off(self):
+	#	self._stop_strobe("yellow")
+	#	self._set("yellow", 0)
 
-	def yellow_strobe_on(self, interval=0.3):
-		self._start_strobe("yellow", interval)
+	#def yellow_strobe_on(self, interval=0.3):
+	#	self._start_strobe("yellow", interval)
 
 	# ------------------------
 	# RED
@@ -104,7 +109,7 @@ class LightService:
 		if on_color not in self.pins:
 			raise ValueError(f"Color inválido: {on_color}")
 
-		for color in ["green", "yellow", "red"]:
+		for color in ["green", "red"]:
 			if color != on_color:
 				getattr(self, f"{color}_off")()
 
@@ -117,7 +122,7 @@ class LightService:
 	# Cleanup
 	# ------------------------
 	def cleanup(self):
-		for color in ["green", "yellow", "red"]:
+		for color in ["green", "red"]:
 			self._stop_strobe(color)
 			self._set(color, 0)
 		lgpio.cleanup()

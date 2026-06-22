@@ -50,7 +50,7 @@ def qr_scanner(camera_service, timeout=30, display=None):
         data, bbox, _ = detector.detectAndDecode(frame)
 
         now_t = time()
-        if now_t - last_update >= 0.5:
+        if now_t - last_update >= 1.0:
             remaining = max(0, int(timeout - (now_t - start)))
             if display:
                 display.show_qr_searching(remaining=remaining)
