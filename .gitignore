@@ -5,10 +5,6 @@ venv/
 # configs locales
 config/device.yaml
 
-# modelos IA
-yolov8n.onnx
-yolov8n.pt
-
 # runtime
 runtime/
 *.db
